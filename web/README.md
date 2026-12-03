@@ -11,7 +11,7 @@ npm run build
 Vercel Root Directory: `web`
 
 ## 구조
-- `src/sections/` 화면 단위 (Reception, Lobby …)
+- `src/sections/` 화면 단위 (Reception, ArchScene …)
 - `src/components/` 공용 요소 (HandCursor)
 - `src/hooks/` `src/lib/` `src/styles/`
 - `public/images/` 피그마에서 내보낸 에셋
@@ -21,3 +21,8 @@ Vercel Root Directory: `web`
 - 손 커서: `hand.webp` 높이를 화면 높이와 같게 하고 손끝을 마우스 좌표에 맞춘다.
 - 벨 클릭: 손이 눌림 → 벨소리 → 화면 흔들림 · 빛 번짐 · 파동 링 · 십자가 반짝임 → 레이스 베일 전환.
 - 터치 기기에는 손 커서가 없고 벨을 탭하면 된다.
+
+## 두 번째 장면 (ArchScene)
+- 타임라인(1단위 = 0.25초, `ArchScene.jsx`의 `UNIT`): 아치 001→005, 커튼 영상 003→007.
+- 커튼 영상은 흰 배경을 투명으로 바꾼 `video/curtain.webm`(VP9 알파). 내려온 뒤 재생되고, 열리면 뒤의 천사상(재생 전 상태)이 보인다.
+- 로고 워터마크(`components/Watermark.jsx`)는 온보딩 내내 상단 중앙에 고정, 기능 없음.

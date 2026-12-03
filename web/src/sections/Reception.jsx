@@ -7,13 +7,8 @@ import { color } from '../styles/theme.js'
 
 /* 좌표는 모두 피그마 프레임 733:166 (1920×1080) 기준 */
 const BELL = { x: 735, y: 290, w: 455, h: 500 }   // 벨 클릭 영역
-const SWORD = { x: 946, y: 50, w: 27, h: 100 }     // 십자가(검) 아이콘, 피그마 Group 19 위치
 const CENTER = { x: 962, base: 705, body: 540, cross: 325 }
 
-const ring = keyframes`
-  0% { transform: translate(-50%, -50%) scale(.55); opacity: .9; }
-  100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
-`
 const flash = keyframes`0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; }`
 const glint = keyframes`
   0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; }
@@ -30,14 +25,6 @@ const Stage = styled.div`
 `
 const Scene = styled.div`position: absolute; inset: 0;`
 const Background = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; user-select: none;`
-const Sword = styled.img`
-  position: absolute; left: ${SWORD.x}px; top: ${SWORD.y}px; width: ${SWORD.w}px; height: ${SWORD.h}px; user-select: none;
-`
-const Ring = styled.span`
-  position: absolute; left: ${CENTER.x}px; top: ${CENTER.base}px; width: 520px; height: 170px; border-radius: 50%;
-  border: 3px solid rgba(245, 245, 243, .85); box-shadow: 0 0 24px rgba(255, 255, 255, .55), inset 0 0 24px rgba(255, 255, 255, .35);
-  animation: ${ring} 1.5s ease-out ${p => p.$delay}s both; pointer-events: none;
-`
 const Flash = styled.span`
   position: absolute; left: ${CENTER.x}px; top: ${CENTER.body}px; width: 820px; height: 820px; translate: -50% -50%;
   background: radial-gradient(circle, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 62%);
@@ -60,7 +47,8 @@ const BellButton = styled.button`
     background: radial-gradient(circle at 46% 38%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 66%);
   }
   &:hover::before, &:focus-visible::before { opacity: 1; }
-  &:focus-visible { outline: 2px solid ${color.white}; outline-offset: 6px; }
+  &:focus { outline: none; }
+  &:focus-visible::before { opacity: 1; }
 `
 
 export default function Reception({ onEnter }) {
@@ -70,7 +58,8 @@ export default function Reception({ onEnter }) {
   const [burst, setBurst] = useState(0)
   useCoverScale(section)
 
-  function press() {
+  function press(event) {
+    event.currentTarget.blur()
     if (busy.current) return
     busy.current = true
     window.dispatchEvent(new Event(PRESS_EVENT))
@@ -93,12 +82,8 @@ export default function Reception({ onEnter }) {
     <Stage>
       <Scene ref={scene}>
         <Background src="/images/reception-bg.webp" alt="" draggable="false" />
-        <Sword src="/images/sword.svg" alt="The Lucia Hotel" draggable="false" />
         {burst > 0 && <span key={burst}>
           <Flash />
-          <Ring $delay={0} />
-          <Ring $delay={.16} />
-          <Ring $delay={.32} />
           <Glint />
         </span>}
         <BellButton type="button" aria-label="벨을 눌러 입장" onClick={press} />
