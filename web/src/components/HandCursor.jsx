@@ -26,6 +26,7 @@ export default function HandCursor() {
   const root = useRef(null)
   const hand = useRef(null)
   const [fine, setFine] = useState(false)
+  const [gone, setGone] = useState(false)
 
   useEffect(() => {
     const query = matchMedia('(hover: hover) and (pointer: fine)')
@@ -51,7 +52,7 @@ export default function HandCursor() {
   }, [fine])
 
   useEffect(() => {
-    if (!fine) return
+    if (!fine || gone) return
     document.documentElement.classList.add('has-hand')
     const move = event => place(event.clientX, event.clientY)
     // 화면 크기가 바뀌면 손 너비도 바뀌므로 다시 맞춘다
@@ -60,6 +61,9 @@ export default function HandCursor() {
     const enter = () => { root.current.dataset.on = 'true' }
     // 클릭하면 손끝이 아래로 눌렸다 돌아온다
     const press = () => {
+      // 누른 뒤 손은 조용히 사라지고 기본 커서가 돌아온다
+      setTimeout(() => { if (root.current) root.current.dataset.on = 'false' }, 500)
+      setTimeout(() => setGone(true), 900)
       hand.current?.animate([
         { transform: 'translateY(0) scale(1)' },
         { transform: 'translateY(22px) scale(.985)', offset: .38 },
@@ -79,9 +83,9 @@ export default function HandCursor() {
       document.documentElement.removeEventListener('pointerleave', leave)
       document.documentElement.removeEventListener('pointerenter', enter)
     }
-  }, [fine])
+  }, [fine, gone])
 
-  if (!fine) return null
+  if (!fine || gone) return null
   return <Root ref={root} aria-hidden="true" data-on="false">
     <Hand ref={hand} src="/images/hand.webp" alt="" draggable="false"
       onLoad={() => (last.current ? place(...last.current) : (home(), (last.current = null)))} />
