@@ -8,4 +8,5 @@ export const color = {
 
 export const font = {
   serif: "'Noto Serif KR', Georgia, serif",
+  bookk: "'Bookk Myungjo', 'Noto Serif KR', serif",
 }

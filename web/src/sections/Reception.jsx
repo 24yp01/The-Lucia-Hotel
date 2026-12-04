@@ -11,7 +11,6 @@ const BELL = { x: 735, y: 290, w: 455, h: 500 }   // 벨 클릭 영역
 
 const Section = styled.section`
   position: relative; height: 100vh; height: 100svh; overflow: hidden; background: ${color.brand};
-  opacity: ${p => p.$leaving ? 0 : 1}; transition: opacity .7s ease;
 `
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
@@ -32,7 +31,7 @@ const BellButton = styled.button`
   &:focus-visible::before { opacity: 1; }
 `
 
-export default function Reception({ onEnter, leaving }) {
+export default function Reception({ onEnter }) {
   const section = useRef(null)
   const busy = useRef(false)
   useCoverScale(section)
@@ -48,7 +47,7 @@ export default function Reception({ onEnter, leaving }) {
     onEnter()
   }
 
-  return <Section id="reception" ref={section} $leaving={leaving}>
+  return <Section id="reception" ref={section}>
     <Stage>
       <Scene>
         <Background src="/images/reception-bg.webp" alt="" draggable="false" />

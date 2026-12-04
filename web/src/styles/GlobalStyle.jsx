@@ -2,6 +2,7 @@ import { createGlobalStyle } from 'styled-components'
 import { color, font } from './theme.js'
 
 export default createGlobalStyle`
+  @font-face { font-family: 'Bookk Myungjo'; src: url('/fonts/BookkMyungjo-Bd.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
   * { box-sizing: border-box; }
   html { background: ${color.black}; color: ${color.white}; }
   /* 손 커서가 켜진 환경에서는 기본 커서를 숨긴다 */
