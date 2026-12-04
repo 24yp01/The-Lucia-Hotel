@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import useCoverScale from '../hooks/useCoverScale.js'
 
 /* 피그마 Group 19: 1920×1080 프레임 기준 (946, 50), 27×100 */
-const Wrap = styled.div`position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: hidden;`
+const Wrap = styled.div`position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: hidden; opacity: var(--wm, 1);`
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
   transform: translate(-50%, -50%) scale(var(--s, 1));

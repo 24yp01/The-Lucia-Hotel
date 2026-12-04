@@ -11,7 +11,7 @@ import { color, font } from '../styles/theme.js'
  *   0% → 20%    커튼이 열린다
  *   17% → 45%   조각상 영상
  *   45% → 55%   커튼이 다시 닫힌다(열리는 영상을 역재생)
- *   55% → 68%   아치와 커튼이 함께 올라가며 시작 화면이 드러난다
+ *   55% → 68%   커튼이 먼저, 이어서 아치가 올라가며 시작 화면이 드러난다(내려올 때의 역재생)
  *   70% → 98%   포즈 변화 영상 + 로고 확대 → 끝 화면
  *   98% →       마지막 프레임은 영상이 아닌 고화질 이미지
  */
@@ -23,21 +23,23 @@ const SCROLL_VH = 1100         // 전체 스크롤 길이
 const OPEN = 0.2
 const STATUE = { from: 0.17, to: 0.45 }
 const CLOSE = { from: 0.45, to: 0.55 }
-const LIFT = { from: 0.55, to: 0.68 }
+// 올라갈 때는 내려올 때의 역재생: 커튼이 먼저 올라가고, 중간부터 아치가 따라 올라간다
+const LIFT_CURTAIN = { from: 0.55, to: 0.637 }
+const LIFT_ARCH = { from: 0.593, to: 0.68 }
 const POSE = { from: 0.7, to: 0.98 }
 
 // 시작 화면(770:10) → 끝 화면(819:4) 배치 (1920×1080 기준)
 const LOGO = { w: 1637, h: 767, from: { x: 216, y: 374, s: 708 / 1637 }, to: { x: 142, y: 157, s: 1 } }
-// 포즈 영상(656×970으로 잘라낸 것) 안에서 조각상의 중심과 높이
-const POSE_SRC = { w: 656, h: 970, first: { cx: 296.5, cy: 478, h: 938 }, last: { cx: 324.5, cy: 525, h: 868 } }
+// 포즈 영상(720×990으로 잘라낸 것) 안에서 조각상의 중심과 높이
+const POSE_SRC = { w: 720, h: 990, first: { cx: 360.5, cy: 488, h: 934 }, last: { cx: 352.5, cy: 535, h: 866 } }
 const POSE_TO = { start: { cx: 1458, cy: 540, h: 755 }, end: { cx: 960, cy: 694.5, h: 843 } }
 const KNEEL = { x: 643, y: 273, w: 635, h: 807 }
 
 const drop = keyframes`from { transform: translateY(-100%); } to { transform: translateY(0); }`
 const anim = ({ from, to }) => css`${drop} ${(to - from) * UNIT}s ${EASE} ${from * UNIT}s both`
 
-const Track = styled.section`position: relative; height: ${100 + SCROLL_VH}vh;`
-const Viewport = styled.div`position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: ${color.brand};`
+const Track = styled.section`position: relative; z-index: 2; height: ${100 + SCROLL_VH}vh;`
+const Viewport = styled.div`position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;`
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
   transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 50%;
@@ -48,13 +50,14 @@ const Layer = styled.div`
   @media (prefers-reduced-motion: reduce) { animation: none; }
 `
 const Fill = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; user-select: none;`
-const Lift = styled.div`position: absolute; inset: 0; z-index: 2; will-change: transform;`
-const Start = styled.div`position: absolute; inset: 0; z-index: 1; background: ${color.white};`
+const Lift = styled.div`position: absolute; inset: 0; z-index: ${p => p.$z}; will-change: transform;`
+const Start = styled.div`position: absolute; inset: 0; z-index: 1; background: ${color.white}; visibility: hidden;`
 const Nav = styled.nav`
-  position: absolute; top: 50px; width: 531px; left: 695px; height: 20px; display: flex; justify-content: space-between;
-  font-family: ${font.serif}; font-size: 16px; line-height: 20px; color: ${color.black};
-  span { width: 60px; text-align: center; letter-spacing: .08em; }
-  i { flex: 1; }
+  position: absolute; inset: 0; pointer-events: none;
+  p {
+    position: absolute; top: 50px; margin: 0; white-space: nowrap;
+    font-family: ${font.bookk}; font-weight: 700; font-size: 20px; line-height: normal; letter-spacing: -0.6px; color: ${color.black};
+  }
 `
 const Wordmark = styled.img`position: absolute; left: 0; top: 0; width: ${LOGO.w}px; height: ${LOGO.h}px; transform-origin: 0 0; user-select: none;`
 const Pose = styled.video`position: absolute; left: 0; top: 0; width: ${POSE_SRC.w}px; height: ${POSE_SRC.h}px; transform-origin: 0 0; pointer-events: none;`
@@ -81,6 +84,8 @@ export default function ArchScene() {
   const lift = useRef(null)
   const logo = useRef(null)
   const kneel = useRef(null)
+  const start = useRef(null)
+  const lift2 = useRef(null)
   useCoverScale(viewport)
 
   // 내려오는 동안은 스크롤을 잠그고, 다 내려오면(007) 풀어준다
@@ -119,7 +124,11 @@ export default function ArchScene() {
       state.p += (target.p - state.p) * 0.2
       if (Math.abs(target.p - state.p) < 0.0004) state.p = target.p
       const p = state.p
-      if (lift.current) lift.current.style.transform = `translateY(${-ease(range(p, LIFT)) * 105}%)`
+      if (lift.current) lift.current.style.transform = `translateY(${-ease(range(p, LIFT_CURTAIN)) * 105}%)`
+      if (lift2.current) lift2.current.style.transform = `translateY(${-ease(range(p, LIFT_ARCH)) * 105}%)`
+      if (start.current) start.current.style.visibility = p >= CLOSE.to - 0.02 ? 'visible' : 'hidden'
+      // 시작·끝 화면에는 로고 워터마크가 없다
+      document.documentElement.style.setProperty('--wm', String(1 - range(p, { from: LIFT_CURTAIN.from, to: LIFT_CURTAIN.from + 0.04 })))
       const t = ease(state.pose)
       if (logo.current) {
         const s = mix(LOGO.from.s, LOGO.to.s, t)
@@ -146,21 +155,21 @@ export default function ArchScene() {
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    return () => { cancelAnimationFrame(frame); document.documentElement.style.removeProperty('--wm') }
   }, [])
 
   return <Track id="arch" ref={track}>
     <Viewport ref={viewport}>
       <Stage>
-        <Start>
-          <Nav aria-label="주 메뉴"><span>로비</span><span>소개</span><i /><span>컬렉션</span><span>예약</span></Nav>
+        <Start ref={start}>
+          <Nav aria-label="주 메뉴"><p style={{ left: 695 }}>로비</p><p style={{ left: 853 }}>소개</p><p style={{ left: 1011 }}>컬렉션</p><p style={{ left: 1188 }}>예약</p></Nav>
           <Wordmark ref={logo} src="/images/wordmark.svg" alt="루시아 호텔" draggable="false" />
           <Pose ref={pose} muted playsInline preload="auto" aria-hidden="true">
             <source src="/video/pose.webm" type="video/webm" />
           </Pose>
           <Kneel ref={kneel} src="/images/statue-kneel.webp" alt="" draggable="false" />
         </Start>
-        <Lift ref={lift}>
+        <Lift ref={lift} $z={2}>
         <Layer $z={2} $range={CURTAIN}>
           <Fill src="/images/statue.webp" alt="" draggable="false" />
           <Clip ref={statue} muted playsInline preload="auto" aria-hidden="true">
@@ -170,6 +179,8 @@ export default function ArchScene() {
             <source src="/video/curtain.webm" type="video/webm" />
           </Clip>
         </Layer>
+        </Lift>
+        <Lift ref={lift2} $z={3}>
         <Layer $z={3} $range={ARCH}>
           <Fill src="/images/arch.webp" alt="" draggable="false" />
         </Layer>
