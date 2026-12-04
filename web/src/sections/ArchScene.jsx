@@ -1,23 +1,37 @@
 import React, { useEffect, useRef } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import useCoverScale from '../hooks/useCoverScale.js'
-import { color } from '../styles/theme.js'
+import { color, font } from '../styles/theme.js'
 
 /*
  * 입장 타임라인 (1단위 = UNIT초)
  *   001 → 005  아치가 위에서 아래로 내려온다
  *   003 → 007  재생 전 커튼 영상(과 그 뒤의 조각상 영상)이 위에서 내려온다
- * 내려온 뒤부터는 스크롤로 영상이 재생된다.
- *   0% → 40%   커튼 영상이 열린다
- *   35% → 100% 조각상 영상
+ * 내려온 뒤부터는 전부 스크롤로 진행된다.
+ *   0% → 20%    커튼이 열린다
+ *   17% → 45%   조각상 영상
+ *   45% → 55%   커튼이 다시 닫힌다(열리는 영상을 역재생)
+ *   55% → 68%   아치와 커튼이 함께 올라가며 시작 화면이 드러난다
+ *   70% → 98%   포즈 변화 영상 + 로고 확대 → 끝 화면
+ *   98% →       마지막 프레임은 영상이 아닌 고화질 이미지
  */
 const UNIT = 0.25
 const ARCH = { from: 1, to: 5 }
 const CURTAIN = { from: 3, to: 7 }
 const EASE = 'cubic-bezier(.22, .7, .2, 1)'
-const SCROLL_VH = 600          // 영상 재생에 쓰는 스크롤 길이
-const CURTAIN_END = 0.4
-const STATUE_START = 0.35
+const SCROLL_VH = 1100         // 전체 스크롤 길이
+const OPEN = 0.2
+const STATUE = { from: 0.17, to: 0.45 }
+const CLOSE = { from: 0.45, to: 0.55 }
+const LIFT = { from: 0.55, to: 0.68 }
+const POSE = { from: 0.7, to: 0.98 }
+
+// 시작 화면(770:10) → 끝 화면(819:4) 배치 (1920×1080 기준)
+const LOGO = { w: 1637, h: 767, from: { x: 216, y: 374, s: 708 / 1637 }, to: { x: 142, y: 157, s: 1 } }
+// 포즈 영상(656×970으로 잘라낸 것) 안에서 조각상의 중심과 높이
+const POSE_SRC = { w: 656, h: 970, first: { cx: 296.5, cy: 478, h: 938 }, last: { cx: 324.5, cy: 525, h: 868 } }
+const POSE_TO = { start: { cx: 1458, cy: 540, h: 755 }, end: { cx: 960, cy: 694.5, h: 843 } }
+const KNEEL = { x: 643, y: 273, w: 635, h: 807 }
 
 const drop = keyframes`from { transform: translateY(-100%); } to { transform: translateY(0); }`
 const anim = ({ from, to }) => css`${drop} ${(to - from) * UNIT}s ${EASE} ${from * UNIT}s both`
@@ -34,18 +48,39 @@ const Layer = styled.div`
   @media (prefers-reduced-motion: reduce) { animation: none; }
 `
 const Fill = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; user-select: none;`
+const Lift = styled.div`position: absolute; inset: 0; z-index: 2; will-change: transform;`
+const Start = styled.div`position: absolute; inset: 0; z-index: 1; background: ${color.white};`
+const Nav = styled.nav`
+  position: absolute; top: 50px; width: 531px; left: 695px; height: 20px; display: flex; justify-content: space-between;
+  font-family: ${font.serif}; font-size: 16px; line-height: 20px; color: ${color.black};
+  span { width: 60px; text-align: center; letter-spacing: .08em; }
+  i { flex: 1; }
+`
+const Wordmark = styled.img`position: absolute; left: 0; top: 0; width: ${LOGO.w}px; height: ${LOGO.h}px; transform-origin: 0 0; user-select: none;`
+const Pose = styled.video`position: absolute; left: 0; top: 0; width: ${POSE_SRC.w}px; height: ${POSE_SRC.h}px; transform-origin: 0 0; pointer-events: none;`
+const Kneel = styled.img`
+  position: absolute; left: ${KNEEL.x}px; top: ${KNEEL.y}px; width: ${KNEEL.w}px; height: ${KNEEL.h}px;
+  opacity: 0; transition: opacity .3s ease; user-select: none; pointer-events: none;
+`
 const Clip = styled.video`
   position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; pointer-events: none;
   opacity: ${p => p.$hidden ? 0 : 1};
 `
 
 const clamp = value => Math.min(1, Math.max(0, value))
+const range = (p, { from, to }) => clamp((p - from) / (to - from))
+const ease = t => t * t * (3 - 2 * t)
+const mix = (a, b, t) => a + (b - a) * t
 
 export default function ArchScene() {
   const track = useRef(null)
   const viewport = useRef(null)
   const curtain = useRef(null)
   const statue = useRef(null)
+  const pose = useRef(null)
+  const lift = useRef(null)
+  const logo = useRef(null)
+  const kneel = useRef(null)
   useCoverScale(viewport)
 
   // 내려오는 동안은 스크롤을 잠그고, 다 내려오면(007) 풀어준다
@@ -57,31 +92,57 @@ export default function ArchScene() {
     return () => clearTimeout(timer)
   }, [])
 
-  // 스크롤 위치 → 영상 재생 위치 (살짝 부드럽게 따라간다)
+  // 스크롤 위치 → 영상 재생 위치 / 화면 배치 (살짝 부드럽게 따라간다)
   useEffect(() => {
-    const state = { curtain: 0, statue: 0 }
-    let target = { curtain: 0, statue: 0 }
+    const state = { curtain: 0, statue: 0, pose: 0, p: 0 }
+    let target = { ...state }
     let frame = 0
 
     const read = () => {
       const bounds = track.current.getBoundingClientRect()
-      const progress = clamp(-bounds.top / Math.max(1, bounds.height - innerHeight))
+      const p = clamp(-bounds.top / Math.max(1, bounds.height - innerHeight))
       target = {
-        curtain: clamp(progress / CURTAIN_END),
-        statue: clamp((progress - STATUE_START) / (1 - STATUE_START)),
+        p,
+        curtain: p < CLOSE.from ? range(p, { from: 0, to: OPEN }) : 1 - range(p, CLOSE),
+        statue: range(p, STATUE),
+        pose: range(p, POSE),
       }
     }
     const seek = (video, key) => {
-      if (!video || !video.duration) return
       state[key] += (target[key] - state[key]) * 0.2
       if (Math.abs(target[key] - state[key]) < 0.0004) state[key] = target[key]
+      if (!video || !video.duration) return
       const time = state[key] * video.duration
       if (Math.abs(video.currentTime - time) > 0.01) video.currentTime = Math.min(time, video.duration - 0.01)
+    }
+    const layout = () => {
+      state.p += (target.p - state.p) * 0.2
+      if (Math.abs(target.p - state.p) < 0.0004) state.p = target.p
+      const p = state.p
+      if (lift.current) lift.current.style.transform = `translateY(${-ease(range(p, LIFT)) * 105}%)`
+      const t = ease(state.pose)
+      if (logo.current) {
+        const s = mix(LOGO.from.s, LOGO.to.s, t)
+        logo.current.style.transform = `translate(${mix(LOGO.from.x, LOGO.to.x, t)}px, ${mix(LOGO.from.y, LOGO.to.y, t)}px) scale(${s})`
+      }
+      if (pose.current) {
+        const s = mix(POSE_TO.start.h / POSE_SRC.first.h, POSE_TO.end.h / POSE_SRC.last.h, t)
+        const cx = mix(POSE_SRC.first.cx, POSE_SRC.last.cx, t)
+        const cy = mix(POSE_SRC.first.cy, POSE_SRC.last.cy, t)
+        const x = mix(POSE_TO.start.cx, POSE_TO.end.cx, t) - cx * s
+        const y = mix(POSE_TO.start.cy, POSE_TO.end.cy, t) - cy * s
+        pose.current.style.transform = `translate(${x}px, ${y}px) scale(${s})`
+        const done = target.pose >= 0.999
+        pose.current.style.opacity = done ? 0 : 1
+        if (kneel.current) kneel.current.style.opacity = done ? 1 : 0
+      }
     }
     const tick = () => {
       read()
       seek(curtain.current, 'curtain')
       seek(statue.current, 'statue')
+      seek(pose.current, 'pose')
+      layout()
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -91,6 +152,15 @@ export default function ArchScene() {
   return <Track id="arch" ref={track}>
     <Viewport ref={viewport}>
       <Stage>
+        <Start>
+          <Nav aria-label="주 메뉴"><span>로비</span><span>소개</span><i /><span>컬렉션</span><span>예약</span></Nav>
+          <Wordmark ref={logo} src="/images/wordmark.svg" alt="루시아 호텔" draggable="false" />
+          <Pose ref={pose} muted playsInline preload="auto" aria-hidden="true">
+            <source src="/video/pose.webm" type="video/webm" />
+          </Pose>
+          <Kneel ref={kneel} src="/images/statue-kneel.webp" alt="" draggable="false" />
+        </Start>
+        <Lift ref={lift}>
         <Layer $z={2} $range={CURTAIN}>
           <Fill src="/images/statue.webp" alt="" draggable="false" />
           <Clip ref={statue} muted playsInline preload="auto" aria-hidden="true">
@@ -103,6 +173,7 @@ export default function ArchScene() {
         <Layer $z={3} $range={ARCH}>
           <Fill src="/images/arch.webp" alt="" draggable="false" />
         </Layer>
+        </Lift>
       </Stage>
     </Viewport>
   </Track>
