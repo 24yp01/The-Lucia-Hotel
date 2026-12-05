@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
+import MenuBar from '../components/MenuBar.jsx'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -45,26 +46,13 @@ const Sound = styled.button`
   position: absolute; right: 36px; bottom: 30px; padding: 8px 14px; border: 1px solid rgba(245, 245, 243, .6); border-radius: 999px;
   background: rgba(143, 169, 186, .35); color: ${color.white}; font-family: ${font.bookk}; font-weight: 700; font-size: 14px; cursor: pointer;
 `
-const NavWrap = styled.nav`
-  position: absolute; left: 50%; top: 0; width: 1920px; height: 90px; pointer-events: none;
-  transform: translateX(-50%) scale(var(--f, 1)); transform-origin: 50% 0;
-  button {
-    position: absolute; top: 50px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; white-space: nowrap;
-    font-family: ${font.bookk}; font-weight: 700; font-size: 20px; line-height: normal; letter-spacing: -0.6px; color: ${color.white};
-    opacity: .85; transition: opacity .2s;
-  }
-  button:hover, button[aria-current='page'] { opacity: 1; }
-`
-
-export default function Collection({ onLobby }) {
+export default function Collection({ onLobby, onReservation }) {
   const root = useRef(null)
-  const fit = useRef(null)
   const video = useRef(null)
   const [ready, setReady] = useState(false)
   const [sound, setSound] = useState(false)
   const toggle = () => { const el = video.current; el.muted = sound; setSound(!sound) }
   useFitScale(root)
-  useFitScale(fit)
 
   // 이 화면에서는 로고 워터마크를 숨기고, 스크롤은 잠근다
   useEffect(() => {
@@ -120,13 +108,6 @@ export default function Collection({ onLobby }) {
     </Stage>
     <Dim /><Dark /><Glow />
     <Sound type="button" onClick={toggle}>{sound ? '소리 끄기' : '소리 켜기'}</Sound>
-    <div ref={fit} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      <NavWrap aria-label="주 메뉴">
-        <button type="button" style={{ left: 695 }} onClick={onLobby}>로비</button>
-        <button type="button" style={{ left: 853 }}>소개</button>
-        <button type="button" style={{ left: 1011 }} aria-current="page">컬렉션</button>
-        <button type="button" style={{ left: 1188 }}>예약</button>
-      </NavWrap>
-    </div>
+    <MenuBar current="collection" onLobby={onLobby} onReservation={onReservation} />
   </Root>
 }
