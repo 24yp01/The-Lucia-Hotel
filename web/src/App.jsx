@@ -16,6 +16,7 @@ const Under = styled.div`position: fixed; inset: 0; z-index: 1;`
 export default function App() {
   const timers = useRef([])
   const [scene, setScene] = useState('reception') // reception → arch
+  const [run, setRun] = useState(0) // 로비로 돌아올 때마다 올라가는 번호(처음 상태로 다시 시작)
 
   // 입장 전에는 스크롤하지 않는다
   useEffect(() => {
@@ -29,12 +30,21 @@ export default function App() {
     timers.current = [setTimeout(() => setScene('arch'), 600)]
   }
 
+  // 메뉴의 '로비': 벨 온보딩을 처음부터 다시 시작한다
+  function lobby() {
+    timers.current.forEach(clearTimeout)
+    document.documentElement.dataset.locked = 'true'
+    scrollTo(0, 0)
+    setScene('reception')
+    setRun(value => value + 1)
+  }
+
   return <>
     <GlobalStyle />
     <Back aria-hidden="true" />
-    <HandCursor />
+    <HandCursor key={run} />
     <Watermark />
-    <Under><Reception onEnter={enter} /></Under>
-    {scene === 'arch' && <ArchScene />}
+    <Under><Reception key={run} onEnter={enter} /></Under>
+    {scene === 'arch' && <ArchScene onLobby={lobby} />}
   </>
 }

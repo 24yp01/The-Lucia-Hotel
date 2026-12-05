@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import useCoverScale from '../hooks/useCoverScale.js'
+import useFitScale from '../hooks/useFitScale.js'
 import { color, font } from '../styles/theme.js'
 
 /*
@@ -31,7 +32,7 @@ const POSE = { from: 0.7, to: 0.98 }
 // 시작 화면(770:10) → 끝 화면(819:4) 배치 (1920×1080 기준)
 const LOGO = { w: 1637, h: 767, from: { x: 216, y: 374, s: 708 / 1637 }, to: { x: 142, y: 157, s: 1 } }
 // 포즈 영상(720×990으로 잘라낸 것) 안에서 조각상의 중심과 높이
-const POSE_SRC = { w: 720, h: 990, first: { cx: 360.5, cy: 488, h: 934 }, last: { cx: 352.5, cy: 535, h: 866 } }
+const POSE_SRC = { w: 720, h: 990, first: { cx: 361, cy: 491.5, h: 929 }, last: { cx: 388, cy: 534.5, h: 865 } }
 const POSE_TO = { start: { cx: 1458, cy: 540, h: 755 }, end: { cx: 960, cy: 694.5, h: 843 } }
 const KNEEL = { x: 643, y: 273, w: 635, h: 807 }
 
@@ -41,6 +42,7 @@ const anim = ({ from, to }) => css`${drop} ${(to - from) * UNIT}s ${EASE} ${from
 const Track = styled.section`position: relative; z-index: 2; height: ${100 + SCROLL_VH}vh;`
 const Viewport = styled.div`position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;`
 const Stage = styled.div`
+  pointer-events: none;
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
   transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 50%;
 `
@@ -51,11 +53,16 @@ const Layer = styled.div`
 `
 const Fill = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; user-select: none;`
 const Lift = styled.div`position: absolute; inset: 0; z-index: ${p => p.$z}; will-change: transform;`
-const Start = styled.div`position: absolute; inset: 0; z-index: 1; background: ${color.white}; visibility: hidden;`
+const Start = styled.div`position: absolute; inset: 0; background: ${color.white}; visibility: hidden; overflow: hidden;`
+// 시작·끝 화면은 비율이 다른 화면에서도 잘리지 않게 통째로 맞추고, 바닥에 붙인다(조각상이 프레임 아래로 잘려 있으므로)
+const StartStage = styled.div`
+  position: absolute; left: 50%; bottom: 0; width: 1920px; height: 1080px;
+  transform: translateX(-50%) scale(var(--f, 1)); transform-origin: 50% 100%;
+`
 const Nav = styled.nav`
   position: absolute; inset: 0; pointer-events: none;
-  p {
-    position: absolute; top: 50px; margin: 0; white-space: nowrap;
+  button {
+    position: absolute; top: 50px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; white-space: nowrap;
     font-family: ${font.bookk}; font-weight: 700; font-size: 20px; line-height: normal; letter-spacing: -0.6px; color: ${color.black};
   }
 `
@@ -75,7 +82,7 @@ const range = (p, { from, to }) => clamp((p - from) / (to - from))
 const ease = t => t * t * (3 - 2 * t)
 const mix = (a, b, t) => a + (b - a) * t
 
-export default function ArchScene() {
+export default function ArchScene({ onLobby }) {
   const track = useRef(null)
   const viewport = useRef(null)
   const curtain = useRef(null)
@@ -87,6 +94,7 @@ export default function ArchScene() {
   const start = useRef(null)
   const lift2 = useRef(null)
   useCoverScale(viewport)
+  useFitScale(start)
 
   // 내려오는 동안은 스크롤을 잠그고, 다 내려오면(007) 풀어준다
   useEffect(() => {
@@ -160,15 +168,22 @@ export default function ArchScene() {
 
   return <Track id="arch" ref={track}>
     <Viewport ref={viewport}>
-      <Stage>
         <Start ref={start}>
-          <Nav aria-label="주 메뉴"><p style={{ left: 695 }}>로비</p><p style={{ left: 853 }}>소개</p><p style={{ left: 1011 }}>컬렉션</p><p style={{ left: 1188 }}>예약</p></Nav>
+          <StartStage>
+          <Nav aria-label="주 메뉴">
+            <button type="button" style={{ left: 695 }} onClick={onLobby}>로비</button>
+            <button type="button" style={{ left: 853 }}>소개</button>
+            <button type="button" style={{ left: 1011 }}>컬렉션</button>
+            <button type="button" style={{ left: 1188 }}>예약</button>
+          </Nav>
           <Wordmark ref={logo} src="/images/wordmark.svg" alt="루시아 호텔" draggable="false" />
           <Pose ref={pose} muted playsInline preload="auto" aria-hidden="true">
             <source src="/video/pose.webm" type="video/webm" />
           </Pose>
           <Kneel ref={kneel} src="/images/statue-kneel.webp" alt="" draggable="false" />
+          </StartStage>
         </Start>
+      <Stage>
         <Lift ref={lift} $z={2}>
         <Layer $z={2} $range={CURTAIN}>
           <Fill src="/images/statue.webp" alt="" draggable="false" />
