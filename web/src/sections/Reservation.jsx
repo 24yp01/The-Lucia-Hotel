@@ -67,56 +67,48 @@ const KeyBtn = styled.button`
   svg { position: absolute; left: 50%; top: -2px; margin-left: -8px; pointer-events: none; }
 `
 const Veil = styled.div`
-  position: absolute; inset: 0; z-index: 6; background: rgba(228, 237, 244, .5); backdrop-filter: blur(4px);
+  position: absolute; inset: 0; z-index: 6; background: rgba(143, 169, 186, .74); backdrop-filter: blur(5px);
   animation: ${keyframes`from { opacity: 0; } to { opacity: 1; }`} .4s ease both;
 `
-/* 초대장: 레이스 느낌의 구멍 테두리 위에 종이를 얹는다 */
 const leave = keyframes`to { opacity: 0; transform: translate(-50%, -42%) scale(.6); }`
-const fade = keyframes`to { opacity: 0; }`
+/* 초대장: 실제 레이스 천 사진(투명 배경). 얇은 천 안쪽에 흰 글씨로 쓴다 */
 const Invite = styled.form`
-  position: absolute; left: 50%; top: 50%; width: 560px; padding: 22px; box-sizing: border-box;
+  position: absolute; left: 50%; top: 50%; width: 560px; aspect-ratio: 574 / 777; box-sizing: border-box;
   transform: translate(-50%, -50%); animation: ${p => (p.$leaving ? leave : rise)} ${p => (p.$leaving ? '.6s' : '.55s')} cubic-bezier(.2, .8, .2, 1) both;
   pointer-events: ${p => (p.$leaving ? 'none' : 'auto')};
-  background: ${color.white}; border-radius: 14px;
-  background-image: radial-gradient(circle, transparent 0 2.6px, ${color.mist} 3px);
-  background-size: 11px 11px;
-  box-shadow: 0 30px 60px rgba(19, 19, 19, .16), 0 0 0 1px rgba(143, 169, 186, .5);
-  font-family: ${font.bookk}; font-weight: 700; color: rgba(19, 19, 19, .78);
+  background: url(/images/invitation-lace.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 28px rgba(40, 62, 82, .38));
+  font-family: ${font.bookk}; font-weight: 700; color: ${color.white};
 `
 const Paper = styled.div`
-  position: relative; padding: 38px 44px 34px; background: ${color.white}; border-radius: 6px;
-  box-shadow: inset 0 0 0 1px rgba(143, 169, 186, .6), inset 0 0 0 6px ${color.white}, inset 0 0 0 7px rgba(143, 169, 186, .35);
+  position: absolute; left: 17%; right: 17%; top: 40%; bottom: 13.5%; display: flex; flex-direction: column;
 `
-const Brand = styled.p`margin: 0; text-align: center; font-size: 12px; letter-spacing: 5px; color: ${color.brand};`
-const Title = styled.h2`margin: 10px 0 0; text-align: center; font-size: 34px; letter-spacing: -1px; font-weight: 700; color: ${color.brand};`
-const Room = styled.p`margin: 6px 0 22px; text-align: center; font-size: 15px; letter-spacing: 2px; color: rgba(19, 19, 19, .6);`
+const Room = styled.p`margin: 0 0 10px; text-align: center; font-size: 14px; letter-spacing: 2px; color: rgba(245, 245, 243, .85);`
 const Row = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 16px;`
 const Field = styled.label`
-  display: block; margin-bottom: 16px; font-size: 13px; letter-spacing: .5px; color: ${color.brand};
+  display: block; margin-bottom: 9px; font-size: 12px; letter-spacing: .5px; color: rgba(245, 245, 243, .8);
   input, textarea {
-    display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px 2px; border: 0; border-bottom: 1px solid ${color.brand};
-    background: transparent; font: inherit; font-size: 16px; color: rgba(19, 19, 19, .78); outline: none; border-radius: 0; cursor: text;
+    display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 5px 2px; border: 0; border-bottom: 1px solid rgba(245, 245, 243, .7);
+    background: transparent; font: inherit; font-size: 15px; color: ${color.white}; outline: none; border-radius: 0; cursor: text; color-scheme: dark;
   }
-  textarea { resize: none; height: 60px; }
-  input:focus, textarea:focus { border-bottom-color: ${color.black}; }
+  input::placeholder, textarea::placeholder { color: rgba(245, 245, 243, .55); }
+  textarea { resize: none; height: 34px; }
+  input:focus, textarea:focus { border-bottom-color: #fff; }
 `
 const Stepper = styled.div`
-  display: flex; align-items: center; gap: 18px; margin-top: 6px; padding: 2px 0; font-size: 16px;
-  button { width: 30px; height: 30px; border: 1px solid ${color.brand}; border-radius: 50%; background: transparent; color: ${color.brand}; font: inherit; font-size: 16px; cursor: pointer; }
-  button:hover { background: ${color.mist}; }
+  display: flex; align-items: center; gap: 16px; margin-top: 3px; font-size: 15px; color: ${color.white};
+  button { width: 28px; height: 28px; border: 1px solid rgba(245, 245, 243, .8); border-radius: 50%; background: transparent; color: ${color.white}; font: inherit; font-size: 15px; cursor: pointer; }
+  button:hover { background: rgba(245, 245, 243, .2); }
 `
 const Submit = styled.button`
-  display: block; width: 100%; margin-top: 8px; padding: 13px 0; border: 0; border-radius: 999px; cursor: pointer;
-  background: ${color.brand}; color: ${color.white}; font-family: ${font.bookk}; font-weight: 700; font-size: 16px; letter-spacing: 2px;
-  transition: opacity .2s, background .2s;
-  &:disabled { opacity: .45; cursor: default; }
-  &:not(:disabled):hover { background: #7e9bad; }
+  display: block; width: 100%; margin-top: auto; padding: 11px 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: ${color.white}; color: rgba(19, 19, 19, .8); font-family: ${font.bookk}; font-weight: 700; font-size: 15px; letter-spacing: 2px;
+  transition: opacity .2s; &:disabled { opacity: .5; cursor: default; }
 `
 const Close = styled.button`
-  position: absolute; right: 14px; top: 10px; width: 32px; height: 32px; border: 0; background: none; cursor: pointer; color: ${color.brand}; font-size: 22px; line-height: 1;
+  position: absolute; right: 15.5%; top: 14%; width: 28px; height: 28px; border: 0; background: none; cursor: pointer; color: ${color.white}; font-size: 22px; line-height: 1; z-index: 2;
 `
 const KeyOnPaper = styled.img`
-  position: absolute; right: -34px; top: -46px; height: 120px; transform: rotate(18deg); pointer-events: none; filter: drop-shadow(0 6px 8px rgba(143, 169, 186, .5));
+  position: absolute; right: -30px; top: -34px; height: 120px; transform: rotate(18deg); z-index: 3; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(143, 169, 186, .5));
 `
 /* 봉투: 편지가 들어가고 덮개가 닫히면 왁스가 찍힌다 */
 const Env = styled.div`
@@ -230,11 +222,9 @@ export default function Reservation({ onLobby, onCollection }) {
     <Overlay>
       {open && phase !== 'fade' && <Invite $leaving={phase !== 'form'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
         <KeyOnPaper src="/images/key.webp" alt="" />
+        <Close type="button" onClick={close} aria-label="닫기">×</Close>
         <Paper>
-          <Close type="button" onClick={close} aria-label="닫기">×</Close>
-          <Brand>THE LUCIA HOTEL</Brand>
           <>
-            <Title>초대장</Title>
             <Room>{open.no}호 · 귀하를 초대합니다</Room>
             <Field>성함<input ref={firstField} value={form.name} onChange={set('name')} placeholder="이름을 적어주세요" autoComplete="name" /></Field>
             <Row>
