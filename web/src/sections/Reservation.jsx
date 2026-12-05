@@ -111,8 +111,8 @@ const Env = styled.div`
   animation: ${keyframes`from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; }`} .5s ease backwards;
   filter: drop-shadow(0 22px 22px rgba(52, 84, 110, .3));
 `
-const Inside = styled.div`position: absolute; inset: 0; clip-path: ${HOLE}; background: linear-gradient(#c3c8cc 0%, #e3e6e8 18%, #f4f5f5 55%, #fafafa 100%);`
-const Body = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; clip-path: ${BODY}; user-select: none;`
+const Open = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; opacity: ${p => (p.$closed ? 0 : 1)}; transition: opacity .2s linear ${p => (p.$closed ? '.8s' : '0s')};`
+const Body = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; clip-path: ${BODY}; user-select: none; opacity: ${p => (p.$closed ? 1 : 0)}; transition: opacity .2s linear ${p => (p.$closed ? '.7s' : '0s')};`
 const Flap = styled.div`
   position: absolute; inset: 0; z-index: 3; transform-origin: 50% 0;
   transform: rotateX(${p => (p.$closed ? 0 : 180)}deg); transition: transform .95s cubic-bezier(.45, .05, .25, 1);
@@ -218,8 +218,8 @@ export default function Reservation({ onLobby, onCollection }) {
         </Paper>
       </Invite>}
       {open && phase !== 'form' && <Env $phase={phase} aria-hidden="true">
-        <Inside />
-        <Body src="/images/envelope-closed.webp" alt="" />
+        <Open src="/images/envelope-open.webp" alt="" $closed={phase === 'close' || phase === 'wax' || phase === 'fade'} />
+        <Body src="/images/envelope-closed.webp" alt="" $closed={phase === 'close' || phase === 'wax' || phase === 'fade'} />
         <Flap $closed={phase === 'close' || phase === 'wax' || phase === 'fade'}><img src="/images/envelope-closed.webp" alt="" /></Flap>
         <Wax src="/images/wax-seal.webp" alt="" $on={phase === 'wax' || phase === 'fade'} />
       </Env>}
