@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
+import EdgeFill from '../components/EdgeFill.jsx'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -20,8 +21,6 @@ const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
   transform: translate(-50%, -50%) scale(var(--f, 1)); transform-origin: 50% 50%;
 `
-// 16:9가 아닌 화면에서 남는 가장자리는 같은 벽을 흐리게 깔아 이어 보이게 한다
-const Fill = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; filter: blur(18px); user-select: none;`
 const Wall = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; user-select: none;`
 const Reel = styled.video`
   position: absolute; left: ${CANVAS.x}px; top: ${CANVAS.y}px; width: ${CANVAS.w}px; height: ${CANVAS.h}px;
@@ -98,7 +97,7 @@ export default function Collection({ onLobby, onReservation }) {
   }, [])
 
   return <Root ref={root} id="collection" aria-label="컬렉션">
-    <Fill src="/images/collection-bg.webp" alt="" draggable="false" />
+    <EdgeFill src="/images/collection-bg.webp" />
     <Stage>
       <Wall src="/images/collection-bg.webp" alt="" draggable="false" />
       <Reel ref={video} $ready={ready} loop autoPlay playsInline preload="auto"
