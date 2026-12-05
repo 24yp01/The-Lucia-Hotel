@@ -111,7 +111,7 @@ const Env = styled.div`
   animation: ${keyframes`from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; }`} .5s ease backwards;
   filter: drop-shadow(0 22px 22px rgba(52, 84, 110, .3));
 `
-const Inside = styled.div`position: absolute; inset: 0; clip-path: ${HOLE}; background: linear-gradient(#c3c8cc 0%, #e3e6e8 18%, #f4f5f5 55%, #fafafa 100%);`
+const Inside = styled.div`position: absolute; inset: 0; clip-path: ${HOLE}; background: linear-gradient(#d6d6d6 0%, #e4e4e4 10%, #eaeaea 100%);`
 const Body = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; clip-path: ${BODY}; user-select: none;`
 const Flap = styled.div`
   position: absolute; inset: 0; z-index: 3; transform-origin: 50% 0;
