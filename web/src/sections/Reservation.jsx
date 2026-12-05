@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
+import EdgeFill from '../components/EdgeFill.jsx'
+import { prefersReducedMotion } from '../lib/sound.js'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -38,11 +40,11 @@ const sway = keyframes`
 const rise = keyframes`from { opacity: 0; transform: translate(-50%, -48%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); }`
 
 const Root = styled.main`position: fixed; inset: 0; z-index: 5; overflow: hidden; background: ${color.mist};`
-const Fill = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; filter: blur(18px); user-select: none;`
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
   transform: translate(-50%, -50%) scale(var(--f, 1)); transform-origin: 50% 50%;
 `
+const Overlay = styled(Stage)`z-index: 7; pointer-events: none; > form { pointer-events: auto; }`
 const Wall = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; user-select: none;`
 
 const Plate = styled.span`
@@ -65,13 +67,16 @@ const KeyBtn = styled.button`
   svg { position: absolute; left: 50%; top: -2px; margin-left: -8px; pointer-events: none; }
 `
 const Veil = styled.div`
-  position: absolute; inset: -1200px; z-index: 10; background: rgba(228, 237, 244, .5); backdrop-filter: blur(4px);
+  position: absolute; inset: 0; z-index: 6; background: rgba(228, 237, 244, .5); backdrop-filter: blur(4px);
   animation: ${keyframes`from { opacity: 0; } to { opacity: 1; }`} .4s ease both;
 `
 /* 초대장: 레이스 느낌의 구멍 테두리 위에 종이를 얹는다 */
+const leave = keyframes`to { opacity: 0; transform: translate(-50%, -42%) scale(.6); }`
+const fade = keyframes`to { opacity: 0; }`
 const Invite = styled.form`
   position: absolute; left: 50%; top: 50%; width: 560px; padding: 22px; box-sizing: border-box;
-  transform: translate(-50%, -50%); animation: ${rise} .55s cubic-bezier(.2, .8, .2, 1) both;
+  transform: translate(-50%, -50%); animation: ${p => (p.$leaving ? leave : rise)} ${p => (p.$leaving ? '.6s' : '.55s')} cubic-bezier(.2, .8, .2, 1) both;
+  pointer-events: ${p => (p.$leaving ? 'none' : 'auto')};
   background: ${color.white}; border-radius: 14px;
   background-image: radial-gradient(circle, transparent 0 2.6px, ${color.mist} 3px);
   background-size: 11px 11px;
@@ -113,25 +118,56 @@ const Close = styled.button`
 const KeyOnPaper = styled.img`
   position: absolute; right: -34px; top: -46px; height: 120px; transform: rotate(18deg); pointer-events: none; filter: drop-shadow(0 6px 8px rgba(143, 169, 186, .5));
 `
-const Seal = styled.div`
-  position: relative; width: 72px; height: 72px; margin: 6px auto 18px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #a9bfcc, ${color.brand} 70%);
-  box-shadow: 0 6px 14px rgba(143, 169, 186, .6), inset 0 0 0 4px rgba(245, 245, 243, .35);
-  animation: ${keyframes`from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; }`} .5s cubic-bezier(.2, .9, .3, 1) both;
-  &::before, &::after { content: ''; position: absolute; background: ${color.white}; border-radius: 1px; }
-  &::before { left: 34px; top: 18px; width: 4px; height: 38px; }
-  &::after { left: 24px; top: 28px; width: 24px; height: 4px; }
+/* 봉투: 편지가 들어가고 덮개가 닫히면 왁스가 찍힌다 */
+const Env = styled.div`
+  position: absolute; left: 50%; top: 50%; width: 560px; height: 360px; margin: -150px 0 0 -280px; z-index: 12; perspective: 1400px; pointer-events: none;
+  opacity: ${p => (p.$phase === 'fade' ? 0 : 1)}; transition: opacity 1.1s ease;
+  animation: ${keyframes`from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; }`} .6s ease backwards;
 `
-const Sum = styled.dl`
-  margin: 0 0 20px; display: grid; grid-template-columns: 76px 1fr; row-gap: 10px; font-size: 15px;
-  dt { color: ${color.brand}; } dd { margin: 0; }
+const EnvBody = styled.div`
+  position: absolute; inset: 0; border-radius: 8px;
+  background: linear-gradient(160deg, ${color.white}, #ecebe6);
+  box-shadow: 0 26px 50px rgba(19, 19, 19, .16), inset 0 0 0 1px rgba(143, 169, 186, .55);
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+`
+const Flap = styled.div`
+  position: absolute; left: 0; top: 0; width: 100%; height: 200px; z-index: 3; transform-origin: 50% 0;
+  transform: rotateX(${p => (p.$closed ? 0 : 180)}deg); transition: transform .95s cubic-bezier(.45, .05, .25, 1);
+  filter: drop-shadow(0 6px 5px rgba(52, 84, 110, .22));
+  &::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(#f8f7f3, #e9e8e2); }
+`
+const Wax = styled.div`
+  position: absolute; left: 50%; top: 198px; width: 96px; height: 96px; margin: -48px 0 0 -48px; z-index: 4;
+  opacity: ${p => (p.$on ? 1 : 0)}; transform: scale(${p => (p.$on ? 1 : 1.6)});
+  transition: transform .42s cubic-bezier(.2, 1.5, .4, 1), opacity .22s ease;
+  filter: drop-shadow(0 7px 6px rgba(52, 84, 110, .38));
+  .blob {
+    position: absolute; inset: 0; border-radius: 47% 53% 51% 49% / 52% 46% 54% 48%;
+    background: radial-gradient(circle at 36% 30%, #b9ccd8 0, ${color.brand} 44%, #7692a5 100%);
+    box-shadow: inset 0 2px 5px rgba(255, 255, 255, .5), inset 0 -4px 7px rgba(52, 84, 110, .42);
+  }
+  .rim { position: absolute; inset: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(52, 84, 110, .3), 0 0 0 1px rgba(255, 255, 255, .22); }
+  .mark {
+    position: absolute; left: 50%; top: 50%; width: 18px; height: 66px; margin: -33px 0 0 -9px; background: #6a889c;
+    -webkit-mask: url(/images/logo-mark.png) center / contain no-repeat; mask: url(/images/logo-mark.png) center / contain no-repeat;
+    filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .45));
+  }
+`
+const Toast = styled.p`
+  position: absolute; left: 50%; bottom: 64px; margin: 0; padding: 12px 26px; transform: translateX(-50%); white-space: nowrap; z-index: 6;
+  border-radius: 999px; background: rgba(245, 245, 243, .9); box-shadow: 0 0 0 1px rgba(143, 169, 186, .5);
+  font-family: ${font.bookk}; font-weight: 700; font-size: 16px; color: rgba(19, 19, 19, .72);
+  animation: ${keyframes`0% { opacity: 0; transform: translate(-50%, 10px); } 8%, 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; }`} 6s ease both;
 `
 
 export default function Reservation({ onLobby, onCollection }) {
   const root = useRef(null)
   const firstField = useRef(null)
   const [open, setOpen] = useState(null) // 고른 객실
-  const [sealed, setSealed] = useState(false)
+  const [phase, setPhase] = useState('form') // form → fold → close → wax → fade
+  const [booked, setBooked] = useState([])
+  const [toast, setToast] = useState(null)
+  const timers = useRef([])
   const [form, setForm] = useState({ name: '', inDate: today(), outDate: addDay(today(), 1), guests: 2, note: '' })
   useFitScale(root)
 
@@ -140,32 +176,45 @@ export default function Reservation({ onLobby, onCollection }) {
     html.style.setProperty('--wm', '0')
     html.dataset.locked = 'true'
     scrollTo(0, 0)
-    return () => html.style.removeProperty('--wm')
+    return () => { html.style.removeProperty('--wm'); timers.current.forEach(clearTimeout) }
   }, [])
 
   useEffect(() => {
     if (!open) return
-    const onKey = event => { if (event.key === 'Escape') close() }
+    const onKey = event => { if (event.key === 'Escape' && phase === 'form') close() }
     window.addEventListener('keydown', onKey)
     firstField.current?.focus()
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, phase])
 
   const valid = useMemo(() => form.name.trim() && form.inDate && form.outDate > form.inDate, [form])
   const set = key => event => setForm(value => ({ ...value, [key]: event.target.value }))
   const nights = Math.max(1, Math.round((new Date(form.outDate) - new Date(form.inDate)) / 86400000))
 
-  function pick(room) { setSealed(false); setOpen(room) }
-  function close() { setOpen(null); setSealed(false) }
-  function submit(event) { event.preventDefault(); if (valid) setSealed(true) }
+  function pick(room) { setPhase('form'); setOpen(room) }
+  function close() { setOpen(null); setPhase('form') }
+  function finish() {
+    setBooked(list => [...list, open.no])
+    setToast({ key: Date.now(), text: `${open.no}호 · ${form.inDate.slice(5).replace('-', '.')} → ${form.outDate.slice(5).replace('-', '.')} · ${form.guests}명 — 초대장이 봉인되었습니다` })
+    setOpen(null); setPhase('form')
+  }
+  // 편지가 봉투에 들어가고 → 덮개가 닫히고 → 왁스가 찍힌 뒤 → 천천히 사라진다
+  function submit(event) {
+    event.preventDefault()
+    if (!valid || phase !== 'form') return
+    if (prefersReducedMotion()) { finish(); return }
+    setPhase('fold')
+    const at = [[650, 'close'], [1750, 'wax'], [3500, 'fade'], [4700, 'done']]
+    timers.current = at.map(([ms, name]) => setTimeout(() => (name === 'done' ? finish() : setPhase(name)), ms))
+  }
 
   return <Root ref={root} id="reservation" aria-label="예약">
-    <Fill src="/images/reservation-bg.webp" alt="" draggable="false" />
+    <EdgeFill src="/images/reservation-bg.webp" />
     <Stage>
       <Wall src="/images/reservation-bg.webp" alt="" draggable="false" />
       {ROOMS.map(room => <React.Fragment key={room.no}>
         <Plate style={{ left: room.px, top: room.py }}>{room.no}</Plate>
-        <KeyBtn type="button" style={{ left: room.hx, top: room.hy }} $taken={open?.no === room.no}
+        <KeyBtn type="button" style={{ left: room.hx, top: room.hy }} $taken={open?.no === room.no || booked.includes(room.no)}
           aria-label={`${room.no}호 열쇠 — 초대장 쓰기`} onClick={() => pick(room)}>
           <Swing $d={room.delay}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -176,13 +225,15 @@ export default function Reservation({ onLobby, onCollection }) {
           </Swing>
         </KeyBtn>
       </React.Fragment>)}
-      {open && <Veil onClick={close} />}
-      {open && <Invite onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
+    </Stage>
+    {open && <Veil onClick={phase === 'form' ? close : undefined} />}
+    <Overlay>
+      {open && phase !== 'fade' && <Invite $leaving={phase !== 'form'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
         <KeyOnPaper src="/images/key.webp" alt="" />
         <Paper>
           <Close type="button" onClick={close} aria-label="닫기">×</Close>
           <Brand>THE LUCIA HOTEL</Brand>
-          {!sealed ? <>
+          <>
             <Title>초대장</Title>
             <Room>{open.no}호 · 귀하를 초대합니다</Room>
             <Field>성함<input ref={firstField} value={form.name} onChange={set('name')} placeholder="이름을 적어주세요" autoComplete="name" /></Field>
@@ -202,21 +253,21 @@ export default function Reservation({ onLobby, onCollection }) {
             </Field>
             <Field>요청사항<textarea value={form.note} onChange={set('note')} placeholder="전하고 싶은 말이 있다면" /></Field>
             <Submit type="submit" disabled={!valid}>초대장 봉인하기</Submit>
-          </> : <>
-            <Seal aria-hidden="true" />
-            <Title>초대장이 봉인되었습니다</Title>
-            <Room>{form.name}님, 루시아에서 기다리겠습니다</Room>
-            <Sum>
-              <dt>객실</dt><dd>{open.no}호</dd>
-              <dt>일정</dt><dd>{form.inDate} → {form.outDate} ({nights}박)</dd>
-              <dt>인원</dt><dd>{form.guests}명</dd>
-              {form.note.trim() && <><dt>요청</dt><dd>{form.note}</dd></>}
-            </Sum>
-            <Submit type="button" onClick={close}>열쇠판으로 돌아가기</Submit>
-          </>}
+          </>
         </Paper>
       </Invite>}
-    </Stage>
+      {open && phase !== 'form' && <Env $phase={phase} aria-hidden="true">
+        <EnvBody>
+          <svg viewBox="0 0 560 360" preserveAspectRatio="none">
+            <path d="M0 360 L280 205 L560 360" fill="none" stroke="#8FA9BA" strokeOpacity=".45" strokeWidth="1" />
+            <path d="M0 0 L215 205 M560 0 L345 205" fill="none" stroke="#8FA9BA" strokeOpacity=".3" strokeWidth="1" />
+          </svg>
+        </EnvBody>
+        <Flap $closed={phase !== 'fold'} />
+        <Wax $on={phase === 'wax' || phase === 'fade'}><span className="blob" /><span className="rim" /><span className="mark" /></Wax>
+      </Env>}
+      {toast && <Toast key={toast.key} role="status">{toast.text}</Toast>}
+    </Overlay>
     <MenuBar tone="dark" current="reservation" onLobby={onLobby} onCollection={onCollection} />
   </Root>
 }
