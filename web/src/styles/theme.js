@@ -3,6 +3,7 @@ export const color = {
   brand: '#8FA9BA',
   secondary: '#254B91',
   white: '#F5F5F3',
+  mist: '#E4EDF4',
   black: '#131313',
 }
 

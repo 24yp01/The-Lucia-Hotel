@@ -5,6 +5,7 @@ import HandCursor from './components/HandCursor.jsx'
 import Watermark from './components/Watermark.jsx'
 import Reception from './sections/Reception.jsx'
 import ArchScene from './sections/ArchScene.jsx'
+import Collection from './sections/Collection.jsx'
 import { prefersReducedMotion } from './lib/sound.js'
 import { color } from './styles/theme.js'
 
@@ -39,12 +40,19 @@ export default function App() {
     setRun(value => value + 1)
   }
 
+  // 메뉴의 '컬렉션': 미술관 전시 화면
+  function collection() {
+    timers.current.forEach(clearTimeout)
+    setScene('collection')
+  }
+
   return <>
     <GlobalStyle />
     <Back aria-hidden="true" />
     <HandCursor key={run} />
     <Watermark />
     <Under><Reception key={run} onEnter={enter} /></Under>
-    {scene === 'arch' && <ArchScene onLobby={lobby} />}
+    {scene === 'collection' && <Collection onLobby={lobby} />}
+    {scene === 'arch' && <ArchScene onLobby={lobby} onCollection={collection} />}
   </>
 }
