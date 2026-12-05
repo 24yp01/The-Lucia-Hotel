@@ -6,6 +6,7 @@ import Watermark from './components/Watermark.jsx'
 import Reception from './sections/Reception.jsx'
 import ArchScene from './sections/ArchScene.jsx'
 import Collection from './sections/Collection.jsx'
+import Reservation from './sections/Reservation.jsx'
 import { prefersReducedMotion } from './lib/sound.js'
 import { color } from './styles/theme.js'
 
@@ -40,11 +41,13 @@ export default function App() {
     setRun(value => value + 1)
   }
 
-  // 메뉴의 '컬렉션': 미술관 전시 화면
-  function collection() {
+  // 메뉴의 '컬렉션' / '예약': 화면 전환
+  function go(name) {
     timers.current.forEach(clearTimeout)
-    setScene('collection')
+    setScene(name)
   }
+  const collection = () => go('collection')
+  const reservation = () => go('reservation')
 
   return <>
     <GlobalStyle />
@@ -52,7 +55,8 @@ export default function App() {
     <HandCursor key={run} />
     <Watermark />
     <Under><Reception key={run} onEnter={enter} /></Under>
-    {scene === 'collection' && <Collection onLobby={lobby} />}
-    {scene === 'arch' && <ArchScene onLobby={lobby} onCollection={collection} />}
+    {scene === 'collection' && <Collection onLobby={lobby} onReservation={reservation} />}
+    {scene === 'reservation' && <Reservation onLobby={lobby} onCollection={collection} />}
+    {scene === 'arch' && <ArchScene onLobby={lobby} onCollection={collection} onReservation={reservation} />}
   </>
 }
