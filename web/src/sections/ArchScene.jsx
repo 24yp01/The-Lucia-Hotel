@@ -82,7 +82,7 @@ const range = (p, { from, to }) => clamp((p - from) / (to - from))
 const ease = t => t * t * (3 - 2 * t)
 const mix = (a, b, t) => a + (b - a) * t
 
-export default function ArchScene({ onLobby, onCollection }) {
+export default function ArchScene({ onLobby, onCollection, onReservation }) {
   const track = useRef(null)
   const viewport = useRef(null)
   const curtain = useRef(null)
@@ -174,7 +174,7 @@ export default function ArchScene({ onLobby, onCollection }) {
             <button type="button" style={{ left: 695 }} onClick={onLobby}>로비</button>
             <button type="button" style={{ left: 853 }}>소개</button>
             <button type="button" style={{ left: 1011 }} onClick={onCollection}>컬렉션</button>
-            <button type="button" style={{ left: 1188 }}>예약</button>
+            <button type="button" style={{ left: 1188 }} onClick={onReservation}>예약</button>
           </Nav>
           <Wordmark ref={logo} src="/images/wordmark.svg" alt="루시아 호텔" draggable="false" />
           <Pose ref={pose} muted playsInline preload="auto" aria-hidden="true">
