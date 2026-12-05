@@ -70,17 +70,20 @@ const Veil = styled.div`
   position: absolute; inset: 0; z-index: 6; background: rgba(143, 169, 186, .74); backdrop-filter: blur(5px);
   animation: ${keyframes`from { opacity: 0; } to { opacity: 1; }`} .4s ease both;
 `
-const leave = keyframes`to { opacity: 0; transform: translate(-50%, -42%) scale(.6); }`
+const fadeOut = keyframes`to { opacity: 0; }`
+const leave = keyframes`to { transform: translate(-50%, calc(-50% - 228px)) scale(.45); }`
 /* 초대장: 실제 레이스 천 사진(투명 배경). 얇은 천 안쪽에 흰 글씨로 쓴다 */
 const Invite = styled.form`
-  position: absolute; left: 50%; top: 50%; width: 560px; aspect-ratio: 574 / 777; box-sizing: border-box;
-  transform: translate(-50%, -50%); animation: ${p => (p.$leaving ? leave : rise)} ${p => (p.$leaving ? '.6s' : '.55s')} cubic-bezier(.2, .8, .2, 1) both;
-  pointer-events: ${p => (p.$leaving ? 'none' : 'auto')};
+  position: absolute; left: 50%; top: 50%; width: 600px; aspect-ratio: 1190 / 1575; box-sizing: border-box;
+  transform: translate(-50%, -50%); animation: ${p => (p.$leaving ? leave : rise)} ${p => (p.$leaving ? '.55s' : '.55s')} cubic-bezier(.2, .8, .2, 1) both;
+  pointer-events: ${p => (p.$leaving ? 'none' : 'auto')}; opacity: ${p => (p.$hidden ? 0 : 1)};
   background: url(/images/invitation-lace.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 28px rgba(40, 62, 82, .38));
   font-family: ${font.bookk}; font-weight: 700; color: ${color.white};
 `
+const Tint = styled.span`position: absolute; left: 10%; right: 10%; top: 30%; bottom: 14%; background: radial-gradient(ellipse 62% 56% at 50% 50%, rgba(94, 124, 146, .42), rgba(94, 124, 146, 0) 100%); pointer-events: none; animation: ${p => (p.$leaving ? fadeOut : 'none')} .3s ease forwards;`
 const Paper = styled.div`
-  position: absolute; left: 17%; right: 17%; top: 40%; bottom: 13.5%; display: flex; flex-direction: column;
+  position: absolute; left: 18%; right: 18%; top: 34%; bottom: 20%; display: flex; flex-direction: column;
+  animation: ${p => (p.$leaving ? fadeOut : 'none')} .3s ease forwards;
 `
 const Room = styled.p`margin: 0 0 10px; text-align: center; font-size: 14px; letter-spacing: 2px; color: rgba(245, 245, 243, .85);`
 const Row = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 16px;`
@@ -105,45 +108,43 @@ const Submit = styled.button`
   transition: opacity .2s; &:disabled { opacity: .5; cursor: default; }
 `
 const Close = styled.button`
-  position: absolute; right: 15.5%; top: 14%; width: 28px; height: 28px; border: 0; background: none; cursor: pointer; color: ${color.white}; font-size: 22px; line-height: 1; z-index: 2;
+  position: absolute; right: 19%; top: 22%; width: 28px; height: 28px; border: 0; background: none; cursor: pointer; color: ${color.white}; font-size: 22px; line-height: 1; z-index: 2;
 `
 const KeyOnPaper = styled.img`
   position: absolute; right: -30px; top: -34px; height: 120px; transform: rotate(18deg); z-index: 3; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(143, 169, 186, .5));
 `
-/* 봉투: 편지가 들어가고 덮개가 닫히면 왁스가 찍힌다 */
+/* 봉투: 편지가 열린 봉투 속으로 들어가고 → 덮개가 닫히고 → 왁스가 찍힌다 (에셋: envelope-open/closed, wax-seal) */
+const FLAP = 'polygon(3% 0, 97% 0, 94% 14%, 50% 66.5%, 6% 14%)'
+const BODY = 'polygon(0 0, 3% 0, 6% 14%, 50% 66.5%, 94% 14%, 97% 0, 100% 0, 100% 100%, 0 100%)'
 const Env = styled.div`
-  position: absolute; left: 50%; top: 50%; width: 560px; height: 360px; margin: -150px 0 0 -280px; z-index: 12; perspective: 1400px; pointer-events: none;
-  opacity: ${p => (p.$phase === 'fade' ? 0 : 1)}; transition: opacity 1.1s ease;
-  animation: ${keyframes`from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; }`} .6s ease backwards;
+  position: absolute; left: 50%; top: 50%; width: 560px; height: 392px; margin: -170px 0 0 -280px; z-index: 12; perspective: 1500px; pointer-events: none;
+  opacity: ${p => (p.$phase === 'fade' ? 0 : 1)}; transition: opacity 1.2s ease;
 `
-const EnvBody = styled.div`
-  position: absolute; inset: 0; border-radius: 8px;
-  background: linear-gradient(160deg, ${color.white}, #ecebe6);
-  box-shadow: 0 26px 50px rgba(19, 19, 19, .16), inset 0 0 0 1px rgba(143, 169, 186, .55);
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+const OpenImg = styled.img`
+  position: absolute; left: 0; top: -250px; width: 560px; user-select: none;
+  opacity: ${p => (p.$on ? 1 : 0)}; transition: opacity .35s ease;
+  animation: ${keyframes`from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; }`} .5s ease backwards;
+  filter: drop-shadow(0 22px 22px rgba(52, 84, 110, .3));
 `
+const Slot = styled.div`position: absolute; left: 0; top: -250px; width: 560px; height: 370px; overflow: hidden;`
+const slide = keyframes`from { transform: translateY(0); } to { transform: translateY(380px); }`
+const Letter = styled.img`position: absolute; left: 145px; top: 14px; width: 270px; animation: ${slide} .85s cubic-bezier(.5, 0, .75, .6) both;`
+const Closed = styled.div`
+  position: absolute; inset: 0; opacity: ${p => (p.$on ? 1 : 0)}; transition: opacity .3s ease;
+  filter: drop-shadow(0 22px 22px rgba(52, 84, 110, .3));
+`
+const Inside = styled.div`position: absolute; inset: 0; clip-path: ${FLAP}; background: linear-gradient(#d9d9db, #efefef);`
+const Body = styled.img`position: absolute; inset: 0; width: 100%; height: 100%; clip-path: ${BODY}; user-select: none;`
 const Flap = styled.div`
-  position: absolute; left: 0; top: 0; width: 100%; height: 200px; z-index: 3; transform-origin: 50% 0;
+  position: absolute; inset: 0; z-index: 3; transform-origin: 50% 0;
   transform: rotateX(${p => (p.$closed ? 0 : 180)}deg); transition: transform .95s cubic-bezier(.45, .05, .25, 1);
-  filter: drop-shadow(0 6px 5px rgba(52, 84, 110, .22));
-  &::before { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(#f8f7f3, #e9e8e2); }
+  img { width: 100%; height: 100%; clip-path: ${FLAP}; display: block; user-select: none; }
 `
-const Wax = styled.div`
-  position: absolute; left: 50%; top: 198px; width: 96px; height: 96px; margin: -48px 0 0 -48px; z-index: 4;
+const Wax = styled.img`
+  position: absolute; left: 50%; top: 261px; width: 112px; margin: -56px 0 0 -56px; z-index: 4; user-select: none;
   opacity: ${p => (p.$on ? 1 : 0)}; transform: scale(${p => (p.$on ? 1 : 1.6)});
   transition: transform .42s cubic-bezier(.2, 1.5, .4, 1), opacity .22s ease;
-  filter: drop-shadow(0 7px 6px rgba(52, 84, 110, .38));
-  .blob {
-    position: absolute; inset: 0; border-radius: 47% 53% 51% 49% / 52% 46% 54% 48%;
-    background: radial-gradient(circle at 36% 30%, #b9ccd8 0, ${color.brand} 44%, #7692a5 100%);
-    box-shadow: inset 0 2px 5px rgba(255, 255, 255, .5), inset 0 -4px 7px rgba(52, 84, 110, .42);
-  }
-  .rim { position: absolute; inset: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(52, 84, 110, .3), 0 0 0 1px rgba(255, 255, 255, .22); }
-  .mark {
-    position: absolute; left: 50%; top: 50%; width: 18px; height: 66px; margin: -33px 0 0 -9px; background: #6a889c;
-    -webkit-mask: url(/images/logo-mark.png) center / contain no-repeat; mask: url(/images/logo-mark.png) center / contain no-repeat;
-    filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .45));
-  }
+  filter: drop-shadow(0 8px 6px rgba(52, 84, 110, .4));
 `
 const Toast = styled.p`
   position: absolute; left: 50%; bottom: 64px; margin: 0; padding: 12px 26px; transform: translateX(-50%); white-space: nowrap; z-index: 6;
@@ -196,7 +197,7 @@ export default function Reservation({ onLobby, onCollection }) {
     if (!valid || phase !== 'form') return
     if (prefersReducedMotion()) { finish(); return }
     setPhase('fold')
-    const at = [[650, 'close'], [1750, 'wax'], [3500, 'fade'], [4700, 'done']]
+    const at = [[520, 'slide'], [1450, 'close'], [2600, 'wax'], [4300, 'fade'], [5500, 'done']]
     timers.current = at.map(([ms, name]) => setTimeout(() => (name === 'done' ? finish() : setPhase(name)), ms))
   }
 
@@ -220,10 +221,11 @@ export default function Reservation({ onLobby, onCollection }) {
     </Stage>
     {open && <Veil onClick={phase === 'form' ? close : undefined} />}
     <Overlay>
-      {open && phase !== 'fade' && <Invite $leaving={phase !== 'form'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
+      {open && phase !== 'fade' && <Invite $leaving={phase !== 'form'} $hidden={phase === 'slide' || phase === 'close' || phase === 'wax'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
         <KeyOnPaper src="/images/key.webp" alt="" />
+        <Tint $leaving={phase !== 'form'} />
         <Close type="button" onClick={close} aria-label="닫기">×</Close>
-        <Paper>
+        <Paper $leaving={phase !== 'form'}>
           <>
             <Room>{open.no}호 · 귀하를 초대합니다</Room>
             <Field>성함<input ref={firstField} value={form.name} onChange={set('name')} placeholder="이름을 적어주세요" autoComplete="name" /></Field>
@@ -247,14 +249,14 @@ export default function Reservation({ onLobby, onCollection }) {
         </Paper>
       </Invite>}
       {open && phase !== 'form' && <Env $phase={phase} aria-hidden="true">
-        <EnvBody>
-          <svg viewBox="0 0 560 360" preserveAspectRatio="none">
-            <path d="M0 360 L280 205 L560 360" fill="none" stroke="#8FA9BA" strokeOpacity=".45" strokeWidth="1" />
-            <path d="M0 0 L215 205 M560 0 L345 205" fill="none" stroke="#8FA9BA" strokeOpacity=".3" strokeWidth="1" />
-          </svg>
-        </EnvBody>
-        <Flap $closed={phase !== 'fold'} />
-        <Wax $on={phase === 'wax' || phase === 'fade'}><span className="blob" /><span className="rim" /><span className="mark" /></Wax>
+        <OpenImg src="/images/envelope-open.webp" alt="" $on={phase === 'fold' || phase === 'slide'} />
+        {(phase === 'slide') && <Slot><Letter src="/images/invitation-lace.webp" alt="" /></Slot>}
+        <Closed $on={phase === 'close' || phase === 'wax' || phase === 'fade'}>
+          <Inside />
+          <Body src="/images/envelope-closed.webp" alt="" />
+          <Flap $closed={phase === 'close' || phase === 'wax' || phase === 'fade'}><img src="/images/envelope-closed.webp" alt="" /></Flap>
+          <Wax src="/images/wax-seal.webp" alt="" $on={phase === 'wax' || phase === 'fade'} />
+        </Closed>
       </Env>}
       {toast && <Toast key={toast.key} role="status">{toast.text}</Toast>}
     </Overlay>
