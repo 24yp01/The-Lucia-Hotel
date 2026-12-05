@@ -41,6 +41,10 @@ const Glow = styled.div`
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light;
   background: radial-gradient(ellipse 24% 40% at var(--lx) var(--ly), rgba(228, 237, 244, .9), transparent 70%);
 `
+const Sound = styled.button`
+  position: absolute; right: 36px; bottom: 30px; padding: 8px 14px; border: 1px solid rgba(245, 245, 243, .6); border-radius: 999px;
+  background: rgba(143, 169, 186, .35); color: ${color.white}; font-family: ${font.bookk}; font-weight: 700; font-size: 14px; cursor: pointer;
+`
 const NavWrap = styled.nav`
   position: absolute; left: 50%; top: 0; width: 1920px; height: 90px; pointer-events: none;
   transform: translateX(-50%) scale(var(--f, 1)); transform-origin: 50% 0;
@@ -57,6 +61,8 @@ export default function Collection({ onLobby }) {
   const fit = useRef(null)
   const video = useRef(null)
   const [ready, setReady] = useState(false)
+  const [sound, setSound] = useState(false)
+  const toggle = () => { const el = video.current; el.muted = sound; setSound(!sound) }
   useFitScale(root)
   useFitScale(fit)
 
@@ -73,12 +79,15 @@ export default function Collection({ onLobby }) {
   useEffect(() => {
     const el = video.current
     if (!el) return
-    el.muted = true
-    const play = () => el.play().catch(() => {})
-    play()
-    // 자동 재생이 막힌 환경에서는 첫 상호작용 때 재생
-    window.addEventListener('pointerdown', play, { once: true })
-    return () => window.removeEventListener('pointerdown', play)
+    // 메뉴를 눌러 들어왔으니 소리와 함께 재생을 시도하고, 막히면 무음으로 재생한 뒤 첫 클릭에 소리를 켠다
+    el.muted = false
+    el.play().then(() => setSound(true)).catch(() => {
+      el.muted = true
+      setSound(false)
+      el.play().catch(() => {})
+      const unlock = () => { el.muted = false; setSound(true); el.play().catch(() => {}) }
+      window.addEventListener('pointerdown', unlock, { once: true })
+    })
   }, [])
 
   // 핀 조명은 마우스를 아주 살짝만 따라 움직인다(그림 위를 비추는 느낌)
@@ -104,12 +113,13 @@ export default function Collection({ onLobby }) {
     <Fill src="/images/collection-bg.webp" alt="" draggable="false" />
     <Stage>
       <Wall src="/images/collection-bg.webp" alt="" draggable="false" />
-      <Reel ref={video} $ready={ready} muted loop autoPlay playsInline preload="auto"
+      <Reel ref={video} $ready={ready} loop autoPlay playsInline preload="auto"
         onCanPlay={() => setReady(true)} aria-label="전시 중인 릴스">
         <source src="/video/reel.mp4" type="video/mp4" />
       </Reel>
     </Stage>
     <Dim /><Dark /><Glow />
+    <Sound type="button" onClick={toggle}>{sound ? '소리 끄기' : '소리 켜기'}</Sound>
     <div ref={fit} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       <NavWrap aria-label="주 메뉴">
         <button type="button" style={{ left: 695 }} onClick={onLobby}>로비</button>
