@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
+import Night from '../components/Night.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { color, font } from '../styles/theme.js'
 
@@ -112,6 +113,7 @@ export default function Collection({ onLobby, onAbout, onReservation }) {
     </Stage>
     <Dim /><Dark /><Glow />
     <Sound type="button" onClick={toggle} aria-label={sound ? '소리 끄기' : '소리 켜기'} aria-pressed={sound}>{speaker(sound)}</Sound>
+    <Night />
     <MenuBar current="collection" onLobby={onLobby} onAbout={onAbout} onReservation={onReservation} />
   </Root>
 }
