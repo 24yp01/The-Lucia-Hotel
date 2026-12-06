@@ -2,6 +2,7 @@ import { createGlobalStyle } from 'styled-components'
 import { color, font } from './theme.js'
 
 export default createGlobalStyle`
+  @font-face { font-family: 'Bookk Myungjo'; src: url('/fonts/BookkMyungjo-Lt.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
   @font-face { font-family: 'Bookk Myungjo'; src: url('/fonts/BookkMyungjo-Bd.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
   * { box-sizing: border-box; }
   html { background: ${color.black}; color: ${color.white}; }
