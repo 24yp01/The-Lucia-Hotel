@@ -8,8 +8,8 @@ import { prefersReducedMotion } from '../lib/sound.js'
 import { color, font } from '../styles/theme.js'
 
 /**
- * 소개 — 북 스탠드 위의 『루시아기』.
- * 가만히 두면 3초마다 한 장씩 저절로 넘어가고, 누르면 책 쪽으로 확대되면서 그 쪽에서 멈춘다.
+ * 소개 — 북 스탠드 위의 『루시아 호텔』.
+ * 가만히 두면 2초마다 한 장씩 저절로 넘어가고, 누르면 책 쪽으로 확대되면서 그 쪽에서 멈춘다.
  * 종이는 세로 조각으로 나눠 조금씩 꺾어 휘어지게 넘기고, 확대한 뒤에는 종이를 잡고 끌어서 넘길 수도 있다.
  * 배경 그림 두 장(멀리/가까이)은 2560×1440이고, 책은 코드로 그려서 두 그림의 책 받침(판) 위에 맞춘다.
  */
@@ -22,7 +22,7 @@ const BOARD_NEAR = [[712, 362], [1848, 362], [1960, 1005], [602, 1005]]
 const SW = 1320, SH = 840
 const LEAVES = 10 // 20쪽 = 종이 10장
 const LIFT = 0.5 // 넘어가는 종이가 판에서 떠오를 때 화면에서 위로 올라가는 정도
-const AUTO_MS = 3000
+const AUTO_MS = 2000
 const STRIPS = 22 // 넘어가는 종이를 세로로 잘게 나눈 조각 수(휘어지는 정도를 만든다)
 const BEND = 90 // 한창 넘어갈 때 종이 끝이 뒤처지는 최대 각도(도)
 
@@ -66,7 +66,6 @@ const CHAPTERS = (() => {
 const LAST_NO = PAGES.length + 1 // 마지막 쪽(1쪽은 표제면)
 
 const paper = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .28  0 0 0 0 .3  0 0 0 0 .32  0 0 0 .075 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`
-const body = `'Noto Serif KR', 'Noto Serif CJK KR', ${font.serif}`
 const ink = 'rgba(19, 19, 19, .86)'
 
 
@@ -118,7 +117,7 @@ const Foot = styled.div`
 const Text = styled.div`
   position: absolute; top: 78px; left: ${p => (p.$left ? '62px' : '50px')}; width: 548px; height: 680px;
   column-count: 2; column-gap: 26px; column-fill: auto; overflow: hidden;
-  font-family: ${body}; font-weight: 400; font-size: 26px; line-height: 40px; color: ${ink}; word-break: keep-all; letter-spacing: -.02em;
+  font-family: ${font.bookk}; font-weight: 400; font-size: 26px; line-height: 40px; color: ${ink}; word-break: keep-all; letter-spacing: -.02em;
   p { margin: 0; }
   sup { font-family: ${font.bookk}; font-weight: 700; font-size: 14px; line-height: 0; vertical-align: 8px; margin-right: 4px; color: rgba(19, 19, 19, .55); }
 `
@@ -132,7 +131,7 @@ const Title = styled.div`
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   font-family: ${font.bookk}; font-weight: 700; color: ${ink};
   img { width: 92px; opacity: .88; margin-bottom: 54px; }
-  p { margin: 0; font-family: ${body}; font-weight: 400; font-size: 24px; line-height: 40px; color: rgba(19, 19, 19, .75); letter-spacing: -.01em; }
+  p { margin: 0; font-family: ${font.bookk}; font-weight: 400; font-size: 24px; line-height: 40px; color: rgba(19, 19, 19, .75); letter-spacing: -.01em; }
 `
 const End = styled.div`
   position: absolute; left: 50px; width: 548px; bottom: 74px; text-align: center; font-size: 15px; line-height: 26px; color: rgba(19, 19, 19, .6); font-style: italic;
@@ -152,14 +151,14 @@ function Content({ no, left }) {
   if (no === 1) {
     return <Title>
       <img src="/images/logo-mark.png" alt="" />
-      <p>호텔 루시아의 시작과<br />그 집의 규례를 기록한 책</p>
+      <p>루시아 호텔의 시작과<br />그 집의 규례를 기록한 책</p>
     </Title>
   }
   if (no < 1 || no > LAST_NO) return null
   const items = PAGES[no - 2]
   const [first, last] = CHAPTERS[no - 2]
   return <>
-    <Head $left={left}>{left ? `루시아기 · 제${first}장` : `제${last}장 · 루시아기`}</Head>
+    <Head $left={left}>{left ? `루시아 호텔 · 제${first}장` : `제${last}장 · 루시아 호텔`}</Head>
     <Text $left={left}>
       {items.map((item, index) => item.c
         ? <Chapter key={index}><b>제 {item.c} 장</b><strong>{item.t}</strong><i>{item.s}</i></Chapter>
@@ -322,7 +321,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
     move(0)
   }, [move, turnLeaf])
 
-  // 가만히 두면 3초마다 한 장씩 넘어가고, 끝에 닿으면 처음으로 되감는다
+  // 가만히 두면 2초마다 한 장씩 넘어가고, 끝에 닿으면 처음으로 되감는다
   useEffect(() => {
     if (zoomed || still) return undefined
     const id = setInterval(() => { if (spreadRef.current >= LEAVES) rewind(); else flip(1) }, AUTO_MS)
@@ -391,7 +390,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
     if (done) move(d.side > 0 ? d.leaf + 1 : d.leaf)
   }
 
-  return <Root ref={root} aria-label="소개 — 루시아기">
+  return <Root ref={root} aria-label="소개 — 루시아 호텔">
     <Fade ref={edgeFar}><EdgeFill src="/images/about-bg.webp" /></Fade>
     <Fade ref={edgeNear} style={{ opacity: 0 }}><EdgeFill src="/images/about-bg-near.webp" /></Fade>
     <Stage onClick={() => zoomed && zoomTo(0)}>
