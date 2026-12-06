@@ -3,6 +3,8 @@ import styled, { keyframes } from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
 import Night from '../components/Night.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
+import { themed, useTheme } from '../lib/theme.js'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { color, font } from '../styles/theme.js'
 
@@ -77,7 +79,7 @@ const leave = keyframes`to { opacity: 0; transform: translate(-50%, -50%) scale(
 const Invite = styled.form`
   position: absolute; left: 50%; top: 50%; width: 600px; aspect-ratio: 1190 / 1575; box-sizing: border-box;
   transform: translate(-50%, -50%); animation: ${p => (p.$leaving ? leave : rise)} ${p => (p.$leaving ? '.45s' : '.55s')} cubic-bezier(.2, .8, .2, 1) both;
-  pointer-events: ${p => (p.$leaving ? 'none' : 'auto')};   background: url(/images/invitation-lace.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 28px rgba(40, 62, 82, .38));
+  pointer-events: ${p => (p.$leaving ? 'none' : 'auto')};   background: url(${p => p.$bg}) center / 100% 100% no-repeat; filter: drop-shadow(0 26px 28px rgba(40, 62, 82, .38));
   font-family: ${font.bookk}; font-weight: 700; color: ${color.white};
 `
 const Tint = styled.span`position: absolute; left: 10%; right: 10%; top: 30%; bottom: 14%; background: radial-gradient(ellipse 62% 56% at 50% 50%, rgba(94, 124, 146, .42), rgba(94, 124, 146, 0) 100%); pointer-events: none; animation: ${p => (p.$leaving ? fadeOut : 'none')} .3s ease forwards;`
@@ -133,6 +135,7 @@ const Toast = styled.p`
 `
 
 export default function Reservation({ onLobby, onAbout, onCollection }) {
+  const theme = useTheme()
   const root = useRef(null)
   const firstField = useRef(null)
   const [open, setOpen] = useState(null) // 고른 객실
@@ -180,9 +183,9 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
   }
 
   return <Root ref={root} id="reservation" aria-label="예약">
-    <EdgeFill src="/images/reservation-bg.webp" />
+    <EdgeFill src={themed('reservation-bg.webp', theme)} />
     <Stage>
-      <Wall src="/images/reservation-bg.webp" alt="" draggable="false" />
+      <Wall src={themed('reservation-bg.webp', theme)} alt="" draggable="false" />
       {ROOMS.map(room => <React.Fragment key={room.no}>
         <Plate style={{ left: room.px, top: room.py }}>{room.no}</Plate>
         <KeyBtn type="button" style={{ left: room.hx, top: room.hy }} $taken={open?.no === room.no || booked.includes(room.no)}
@@ -192,17 +195,17 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
               <circle cx="8" cy="8" r="6.2" fill="none" stroke="#8FA9BA" strokeOpacity=".55" strokeWidth="3" />
               <circle cx="8" cy="8" r="6.2" fill="none" stroke="#F5F5F3" strokeWidth="1.6" />
             </svg>
-            <img src="/images/key.webp" alt="" draggable="false" />
+            <img src={themed('key.webp', theme)} alt="" draggable="false" />
           </Swing>
         </KeyBtn>
       </React.Fragment>)}
     </Stage>
     {open && <Veil onClick={phase === 'form' ? close : undefined}>
-      <EdgeFill src="/images/reservation-veil.webp" />
-      <Stage><Wall src="/images/reservation-veil.webp" alt="" draggable="false" /></Stage>
+      <EdgeFill src={themed('reservation-veil.webp', theme)} />
+      <Stage><Wall src={themed('reservation-veil.webp', theme)} alt="" draggable="false" /></Stage>
     </Veil>}
     <Overlay>
-      {open && phase !== 'fade' && <Invite $leaving={phase !== 'form'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
+      {open && phase !== 'fade' && <Invite $bg={themed('invitation-lace.webp', theme)} $leaving={phase !== 'form'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
         <Tint $leaving={phase !== 'form'} />
         <Paper $leaving={phase !== 'form'}>
           <>
@@ -221,14 +224,15 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
         </Paper>
       </Invite>}
       {open && phase !== 'form' && <Env $phase={phase} aria-hidden="true">
-        <Open src="/images/envelope-open.webp" alt="" $closed={phase === 'close' || phase === 'wax' || phase === 'fade'} />
-        <Body src="/images/envelope-closed.webp" alt="" $closed={phase === 'close' || phase === 'wax' || phase === 'fade'} />
-        <Flap $closed={phase === 'close' || phase === 'wax' || phase === 'fade'}><img src="/images/envelope-closed.webp" alt="" /></Flap>
-        <Wax src="/images/wax-seal.webp" alt="" $on={phase === 'wax' || phase === 'fade'} />
+        <Open src={themed('envelope-open.webp', theme)} alt="" $closed={phase === 'close' || phase === 'wax' || phase === 'fade'} />
+        <Body src={themed('envelope-closed.webp', theme)} alt="" $closed={phase === 'close' || phase === 'wax' || phase === 'fade'} />
+        <Flap $closed={phase === 'close' || phase === 'wax' || phase === 'fade'}><img src={themed('envelope-closed.webp', theme)} alt="" /></Flap>
+        <Wax src={themed('wax-seal.webp', theme)} alt="" $on={phase === 'wax' || phase === 'fade'} />
       </Env>}
       {toast && <Toast key={toast.key} role="status">{toast.text}</Toast>}
     </Overlay>
-    <Night z={5} />
-    <MenuBar current="reservation" onLobby={onLobby} onAbout={onAbout} onCollection={onCollection} />
+    {theme === 'dark' && <Night z={5} />}
+    <ThemeToggle />
+    <MenuBar tone={theme === 'dark' ? undefined : 'dark'} current="reservation" onLobby={onLobby} onAbout={onAbout} onCollection={onCollection} />
   </Root>
 }

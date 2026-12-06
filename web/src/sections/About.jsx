@@ -4,6 +4,8 @@ import useFitScale from '../hooks/useFitScale.js'
 import { flipSound, preloadFlipSound } from '../lib/sound.js'
 import MenuBar from '../components/MenuBar.jsx'
 import Night from '../components/Night.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
+import { themed, useTheme } from '../lib/theme.js'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { PAGES } from '../data/luciaPages.js'
 import { color, font } from '../styles/theme.js'
@@ -207,6 +209,7 @@ function paintLeaf(el, index, theta) {
 }
 
 export default function About({ onLobby, onCollection, onReservation }) {
+  const theme = useTheme()
   const root = useRef(null)
   const book = useRef(null)
   const far = useRef(null)
@@ -395,11 +398,11 @@ export default function About({ onLobby, onCollection, onReservation }) {
   }
 
   return <Root ref={root} aria-label="소개 — 루시아 호텔">
-    <Fade ref={edgeFar}><EdgeFill src="/images/about-bg.webp" /></Fade>
-    <Fade ref={edgeNear} style={{ opacity: 0 }}><EdgeFill src="/images/about-bg-near.webp" /></Fade>
+    <Fade ref={edgeFar}><EdgeFill src={themed('about-bg.webp', theme)} /></Fade>
+    <Fade ref={edgeNear} style={{ opacity: 0 }}><EdgeFill src={themed('about-bg-near.webp', theme)} /></Fade>
     <Stage onClick={() => zoomed && zoomTo(0)}>
-      <Bg ref={far} src="/images/about-bg.webp" alt="" draggable="false" />
-      <Bg ref={near} src="/images/about-bg-near.webp" alt="" draggable="false" style={{ opacity: 0 }} />
+      <Bg ref={far} src={themed('about-bg.webp', theme)} alt="" draggable="false" />
+      <Bg ref={near} src={themed('about-bg-near.webp', theme)} alt="" draggable="false" style={{ opacity: 0 }} />
       <BookBox ref={book} $zoomed={zoomed} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={event => event.stopPropagation()} onDragStart={event => event.preventDefault()}>
         <Cover />
         <Stack $left $n={spread} />
@@ -411,7 +414,8 @@ export default function About({ onLobby, onCollection, onReservation }) {
       <Arrow type="button" style={{ left: 96 }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); flip(-1) }}>{chevron(false)}</Arrow>
       <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
     </Stage>
-    <Night />
-    <MenuBar current="about" onLobby={onLobby} onCollection={onCollection} onReservation={onReservation} />
+    {theme === 'dark' && <Night />}
+    <ThemeToggle />
+    <MenuBar tone={theme === 'dark' ? undefined : 'dark'} current="about" onLobby={onLobby} onCollection={onCollection} onReservation={onReservation} />
   </Root>
 }
