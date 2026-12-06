@@ -21,8 +21,21 @@ export function ringBell() {
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// 종이 넘기는 소리(샥): 걸러 낸 잡음을 짧게 쓸어 올린다. 오디오 장치는 한 번만 만들어 계속 쓴다.
+// 종이 넘기는 소리: 녹음 파일(/sounds/page-flip.mp3)을 한 번 불러와 계속 쓴다. 파일이 없으면 만들어 낸 소리로 대신한다.
 let paperAudio = null
+let paperBuffer = null
+let paperLoading = false
+
+function loadPaper(audio) {
+  if (paperBuffer || paperLoading) return
+  paperLoading = true
+  fetch('/sounds/page-flip.mp3')
+    .then(res => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('no file'))))
+    .then(data => audio.decodeAudioData(data))
+    .then(buffer => { paperBuffer = buffer })
+    .catch(() => { paperLoading = false })
+}
+
 export function flipSound(gain = 1) {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext
@@ -36,15 +49,23 @@ export function flipSound(gain = 1) {
     }
     const { audio, buffer } = paperAudio
     audio.resume().catch(() => {})
+    loadPaper(audio)
     const now = audio.currentTime
     const source = audio.createBufferSource()
+    const envelope = audio.createGain()
+    if (paperBuffer) {
+      source.buffer = paperBuffer
+      envelope.gain.value = Math.min(1, 0.9 * gain)
+      source.connect(envelope).connect(audio.destination)
+      source.start(now)
+      return
+    }
     source.buffer = buffer
     const band = audio.createBiquadFilter()
     band.type = 'bandpass'
     band.Q.value = 0.55
     band.frequency.setValueAtTime(900, now)
     band.frequency.exponentialRampToValueAtTime(2600, now + 0.42)
-    const envelope = audio.createGain()
     envelope.gain.setValueAtTime(0.0001, now)
     envelope.gain.exponentialRampToValueAtTime(0.2 * gain, now + 0.11)
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.46)
