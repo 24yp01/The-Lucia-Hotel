@@ -1,6 +1,7 @@
 import React, { useRef } from 'react'
 import styled from 'styled-components'
-import useCoverScale from '../hooks/useCoverScale.js'
+import useFitScale from '../hooks/useFitScale.js'
+import EdgeFill from '../components/EdgeFill.jsx'
 import { PRESS_EVENT } from '../components/HandCursor.jsx'
 import { prefersReducedMotion, ringBell } from '../lib/sound.js'
 import { color } from '../styles/theme.js'
@@ -14,7 +15,7 @@ const Section = styled.section`
 `
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
-  transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) scale(var(--f, 1)); transform-origin: 50% 50%;
 `
 const Scene = styled.div`position: absolute; inset: 0;`
 const Background = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; user-select: none;`
@@ -34,7 +35,7 @@ const BellButton = styled.button`
 export default function Reception({ onEnter }) {
   const section = useRef(null)
   const busy = useRef(false)
-  useCoverScale(section)
+  useFitScale(section)
 
   function press(event) {
     event.currentTarget.blur()
@@ -48,6 +49,7 @@ export default function Reception({ onEnter }) {
   }
 
   return <Section id="reception" ref={section}>
+    <EdgeFill src="/images/reception-bg.webp" />
     <Stage>
       <Scene>
         <Background src="/images/reception-bg.webp" alt="" draggable="false" />

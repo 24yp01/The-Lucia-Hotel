@@ -42,9 +42,14 @@ const Glow = styled.div`
   background: radial-gradient(ellipse 24% 40% at var(--lx) var(--ly), rgba(228, 237, 244, .9), transparent 70%);
 `
 const Sound = styled.button`
-  position: absolute; right: 36px; bottom: 30px; padding: 8px 14px; border: 1px solid rgba(245, 245, 243, .6); border-radius: 999px;
-  background: rgba(143, 169, 186, .35); color: ${color.white}; font-family: ${font.bookk}; font-weight: 700; font-size: 14px; cursor: pointer;
+  position: absolute; right: 36px; bottom: 30px; width: 46px; height: 46px; padding: 0; border: 1px solid rgba(245, 245, 243, .6); border-radius: 50%;
+  background: rgba(143, 169, 186, .35); color: ${color.white}; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .2s; &:hover { background: rgba(143, 169, 186, .55); }
 `
+const speaker = on => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <path d="M4 9.5h3.6L12.5 5v14l-4.9-4.5H4z" fill="currentColor" />
+  {on ? <><path d="M16 9.2a4 4 0 0 1 0 5.6" /><path d="M18.6 6.6a7.7 7.7 0 0 1 0 10.8" /></> : <path d="M16.5 9.5l5 5m0-5l-5 5" />}
+</svg>
 export default function Collection({ onLobby, onAbout, onReservation }) {
   const root = useRef(null)
   const video = useRef(null)
@@ -106,7 +111,7 @@ export default function Collection({ onLobby, onAbout, onReservation }) {
       </Reel>
     </Stage>
     <Dim /><Dark /><Glow />
-    <Sound type="button" onClick={toggle}>{sound ? '소리 끄기' : '소리 켜기'}</Sound>
+    <Sound type="button" onClick={toggle} aria-label={sound ? '소리 끄기' : '소리 켜기'} aria-pressed={sound}>{speaker(sound)}</Sound>
     <MenuBar current="collection" onLobby={onLobby} onAbout={onAbout} onReservation={onReservation} />
   </Root>
 }
