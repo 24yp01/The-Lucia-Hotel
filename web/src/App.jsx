@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import GlobalStyle from './styles/GlobalStyle.jsx'
 import HandCursor from './components/HandCursor.jsx'
-import Watermark from './components/Watermark.jsx'
 import Reception from './sections/Reception.jsx'
 import ArchScene from './sections/ArchScene.jsx'
 import About from './sections/About.jsx'
@@ -53,7 +52,6 @@ export default function App() {
     <GlobalStyle />
     <Back aria-hidden="true" />
     <HandCursor key={run} />
-    <Watermark />
     <Under><Reception key={run} onEnter={enter} /></Under>
     {scene === 'about' && <About onLobby={lobby} onCollection={collection} onReservation={reservation} />}
     {scene === 'collection' && <Collection onLobby={lobby} onAbout={about} onReservation={reservation} />}
