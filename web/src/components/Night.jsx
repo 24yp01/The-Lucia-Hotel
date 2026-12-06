@@ -14,19 +14,22 @@ const Shade = styled.div`
 const Haze = styled.div`position: absolute; inset: 0; z-index: ${p => p.$z}; pointer-events: none; background: radial-gradient(ellipse 80% 80% at 50% 50%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .5) 100%);`
 
 /* 촛불 커서: 불꽃 끝이 클릭 지점이고, 불꽃 둘레만 #8FA9BA 빛으로 은은하게 밝아진다 */
-const CANDLE_H = 190 // 화면에 보이는 초 높이(px)
+const CANDLE_H = 110 // 화면에 보이는 초 높이(px)
 const CANDLE_W = Math.round(CANDLE_H * 75 / 360)
 const FLAME = { x: CANDLE_W * 0.5, y: CANDLE_H * 0.07 } // 불꽃 중심(초 그림 안)
-const flicker = keyframes`0%, 100% { opacity: 1; transform: translate3d(var(--x), var(--y), 0) scale(1); } 40% { opacity: .86; transform: translate3d(var(--x), var(--y), 0) scale(.97); } 70% { opacity: .96; transform: translate3d(var(--x), var(--y), 0) scale(1.02); }`
+const flicker = keyframes`0%, 100% { opacity: 1; } 40% { opacity: .9; } 70% { opacity: .96; }`
+/* 불빛: 그 자리의 장면만 라이트 모드처럼 밝게 끌어올린다. 가장자리가 보이지 않게 아주 부드럽게 사라진다 */
 const Glow = styled.div`
-  position: fixed; left: -280px; top: -280px; z-index: 16; width: 560px; height: 560px; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle, rgba(143, 169, 186, .26) 0%, rgba(143, 169, 186, .13) 30%, rgba(143, 169, 186, .045) 58%, rgba(143, 169, 186, 0) 100%);
-  mix-blend-mode: screen; opacity: 0; transition: opacity .4s; will-change: transform;
+  position: fixed; left: 0; top: 0; z-index: 16; width: 1100px; height: 1250px; margin: -625px 0 0 -550px; pointer-events: none;
+  backdrop-filter: brightness(3.4) contrast(.9) saturate(.85); -webkit-backdrop-filter: brightness(3.4) contrast(.9) saturate(.85);
+  -webkit-mask-image: radial-gradient(ellipse closest-side, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 10%, rgba(0,0,0,.7) 22%, rgba(0,0,0,.5) 36%, rgba(0,0,0,.32) 50%, rgba(0,0,0,.17) 64%, rgba(0,0,0,.07) 79%, rgba(0,0,0,.02) 91%, rgba(0,0,0,0) 100%);
+  mask-image: radial-gradient(ellipse closest-side, rgba(0,0,0,.95) 0%, rgba(0,0,0,.86) 10%, rgba(0,0,0,.7) 22%, rgba(0,0,0,.5) 36%, rgba(0,0,0,.32) 50%, rgba(0,0,0,.17) 64%, rgba(0,0,0,.07) 79%, rgba(0,0,0,.02) 91%, rgba(0,0,0,0) 100%);
+  opacity: 0; transition: opacity .4s; will-change: transform;
   &[data-on='true'] { opacity: 1; animation: ${flicker} 3.6s ease-in-out infinite; }
 `
 const Wick = styled.img`
   position: fixed; left: 0; top: 0; z-index: 100; height: ${CANDLE_H}px; width: auto; pointer-events: none; user-select: none;
-  opacity: 0; transition: opacity .3s; will-change: transform; filter: drop-shadow(0 0 10px rgba(143, 169, 186, .45));
+  opacity: 0; transition: opacity .3s; will-change: transform; filter: drop-shadow(0 0 6px rgba(143, 169, 186, .4));
   &[data-on='true'] { opacity: 1; }
 `
 
@@ -43,7 +46,7 @@ function Candle() {
     const move = event => {
       const { clientX: x, clientY: y } = event
       if (candle.current) candle.current.style.transform = `translate3d(${x - FLAME.x}px, ${y - FLAME.y}px, 0)`
-      if (glow.current) { glow.current.style.setProperty('--x', `${x}px`); glow.current.style.setProperty('--y', `${y}px`); glow.current.style.transform = `translate3d(${x}px, ${y}px, 0)` }
+      if (glow.current) { glow.current.style.transform = `translate3d(${x}px, ${y}px, 0)` }
       show(true)
     }
     const out = () => show(false)
