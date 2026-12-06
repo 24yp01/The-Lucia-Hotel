@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import useCoverScale from '../hooks/useCoverScale.js'
 import useFitScale from '../hooks/useFitScale.js'
@@ -38,6 +38,16 @@ const KNEEL = { x: 643, y: 273, w: 635, h: 807 }
 
 const drop = keyframes`from { transform: translateY(-100%); } to { transform: translateY(0); }`
 const anim = ({ from, to }) => css`${drop} ${(to - from) * UNIT}s ${EASE} ${from * UNIT}s both`
+
+/* 처음 한 번만 보이는 스크롤 안내: 커튼이 다 내려온 뒤 슬며시 나타나고, 스크롤하면 사라진다 */
+const bob = keyframes`0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); }`
+const Hint = styled.div`
+  position: absolute; left: 50%; bottom: 34px; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transform: translateX(-50%); pointer-events: none; color: ${color.white}; opacity: ${p => (p.$on ? 0.85 : 0)}; transition: opacity 1.2s ease;
+  font-family: ${font.bookk}; font-weight: 700; font-size: 13px; letter-spacing: 3px; text-shadow: 0 1px 8px rgba(40, 62, 82, .55);
+  svg { filter: drop-shadow(0 1px 6px rgba(40, 62, 82, .55)); animation: ${bob} 2.2s ease-in-out infinite; }
+`
+let hinted = false // 한 번 보여 준 뒤에는 로비로 돌아와도 다시 보이지 않는다
 
 const Track = styled.section`position: relative; z-index: 2; height: ${100 + SCROLL_VH}vh;`
 const Viewport = styled.div`position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;`
@@ -93,6 +103,7 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
   const kneel = useRef(null)
   const start = useRef(null)
   const lift2 = useRef(null)
+  const [hint, setHint] = useState(false)
   useCoverScale(viewport)
   useFitScale(start)
 
@@ -103,6 +114,17 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
     window.scrollTo(0, 0)
     const timer = setTimeout(() => { root.dataset.locked = 'false' }, (CURTAIN.to * UNIT + 0.2) * 1000)
     return () => clearTimeout(timer)
+  }, [])
+
+  // 스크롤 안내: 처음 한 번만, 커튼이 다 내려온 뒤에 나타나고 첫 스크롤에 사라진다
+  useEffect(() => {
+    if (hinted) return undefined
+    const hide = () => { hinted = true; setHint(false) }
+    const show = setTimeout(() => { if (!hinted && scrollY < 10) setHint(true) }, (CURTAIN.to * UNIT + 1.2) * 1000)
+    const off = setTimeout(hide, (CURTAIN.to * UNIT + 1.2) * 1000 + 9000)
+    const onScroll = () => { if (scrollY > 10) hide() }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { clearTimeout(show); clearTimeout(off); window.removeEventListener('scroll', onScroll) }
   }, [])
 
   // 스크롤 위치 → 영상 재생 위치 / 화면 배치 (살짝 부드럽게 따라간다)
@@ -201,6 +223,10 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
         </Layer>
         </Lift>
       </Stage>
+      <Hint $on={hint} aria-hidden="true">
+        <span>SCROLL</span>
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l6 6 6-6" /></svg>
+      </Hint>
     </Viewport>
   </Track>
 }
