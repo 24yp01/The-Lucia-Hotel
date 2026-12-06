@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
+import Night from '../components/Night.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import { themed, useTheme } from '../lib/theme.js'
 import EdgeFill from '../components/EdgeFill.jsx'
@@ -100,7 +101,7 @@ const Field = styled.label`
 `
 const Submit = styled.button`
   display: block; width: 100%; margin-top: auto; padding: 11px 0; border: 0; border-radius: 999px; cursor: pointer;
-  background: ${color.white}; color: rgba(19, 19, 19, .8); font-family: ${font.bookk}; font-weight: 700; font-size: 15px; letter-spacing: 2px;
+  background: ${p => (p.$dark ? '#2A2E2F' : color.white)}; color: ${p => (p.$dark ? 'rgba(245, 245, 243, .92)' : 'rgba(19, 19, 19, .8)')}; font-family: ${font.bookk}; font-weight: 700; font-size: 15px; letter-spacing: 2px;
   transition: opacity .2s; &:disabled { opacity: .5; cursor: default; }
 `
 /* 봉투: 덮개(문)가 닫히고 → 왁스가 찍힌다. 덮개가 있던 자리를 조금 넉넉하게 비워 원래 덮개 흔적이 안 남게 한다 */
@@ -218,7 +219,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
               <Field>체크아웃<input type="date" min={addDay(form.inDate, 1)} value={form.outDate} onChange={set('outDate')} /></Field>
             </Row>
             <Field>요청사항<input value={form.note} onChange={set('note')} placeholder="전하고 싶은 말이 있다면" autoComplete="off" /></Field>
-            <Submit type="submit" disabled={!valid}>초대장 봉인하기</Submit>
+            <Submit type="submit" $dark={theme === 'dark'} disabled={!valid}>초대장 봉인하기</Submit>
           </>
         </Paper>
       </Invite>}
@@ -230,6 +231,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
       </Env>}
       {toast && <Toast key={toast.key} role="status">{toast.text}</Toast>}
     </Overlay>
+    {theme === 'dark' && <Night z={5} />}
     <ThemeToggle />
     <MenuBar tone={theme === 'dark' ? undefined : 'dark'} current="reservation" onLobby={onLobby} onAbout={onAbout} onCollection={onCollection} />
   </Root>
