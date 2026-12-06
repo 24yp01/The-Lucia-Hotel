@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
-import useCoverScale from '../hooks/useCoverScale.js'
+import useFitScale from '../hooks/useFitScale.js'
 import { flipSound } from '../lib/sound.js'
 import MenuBar from '../components/MenuBar.jsx'
+import EdgeFill from '../components/EdgeFill.jsx'
 import { PAGES } from '../data/luciaPages.js'
 import { color, font } from '../styles/theme.js'
 
@@ -69,9 +70,10 @@ const ink = 'rgba(19, 19, 19, .86)'
 
 
 const Root = styled.main`position: fixed; inset: 0; z-index: 5; overflow: hidden; background: ${color.mist}; user-select: none; -webkit-user-select: none;`
+const Fade = styled.div`position: absolute; inset: 0; pointer-events: none;`
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
-  transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) scale(var(--f, 1)); transform-origin: 50% 50%;
 `
 const Bg = styled.img`position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; user-select: none; pointer-events: none; will-change: transform, opacity;`
 const BookBox = styled.div`
@@ -136,7 +138,7 @@ const End = styled.div`
   &::before { content: ''; display: block; width: 90px; margin: 0 auto 14px; border-top: 1px solid ${color.brand}; }
 `
 const Arrow = styled.button`
-  position: absolute; top: calc(50% + 24px); width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 1px solid rgba(19, 19, 19, .35);
+  position: absolute; top: 504px; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 1px solid rgba(19, 19, 19, .35);
   background: rgba(245, 245, 243, .55); color: ${color.black}; display: flex; cursor: pointer;
   opacity: ${p => (p.$on ? 0.85 : 0)}; pointer-events: ${p => (p.$on ? 'auto' : 'none')}; transition: opacity .4s, background .2s;
   &:hover:not(:disabled) { opacity: 1; background: rgba(245, 245, 243, .85); }
@@ -208,6 +210,8 @@ export default function About({ onLobby, onCollection, onReservation }) {
   const book = useRef(null)
   const far = useRef(null)
   const near = useRef(null)
+  const edgeFar = useRef(null)
+  const edgeNear = useRef(null)
   const progress = useRef(0)
   const frame = useRef(0)
   const leafEls = useRef([])
@@ -220,7 +224,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
   const [curl, setCurl] = useState(() => new Set()) // 지금 휘어지는 종이(조각으로 나눠 그리는 종이)
   const [zoomed, setZoomed] = useState(false)
   const still = false
-  useCoverScale(root)
+  useFitScale(root)
 
   // 이 화면에서는 로고 워터마크를 숨기고 스크롤을 잠근다
   useEffect(() => {
@@ -245,6 +249,8 @@ export default function About({ onLobby, onCollection, onReservation }) {
       near.current.style.opacity = smooth(0.35, 0.8, t)
       near.current.style.transform = `scale(${1.04 - 0.04 * t})`
     }
+    if (edgeFar.current) edgeFar.current.style.opacity = 1 - smooth(0.4, 0.9, t)
+    if (edgeNear.current) edgeNear.current.style.opacity = smooth(0.4, 0.9, t)
   }, [])
   useLayoutEffect(() => { apply(0) }, [apply])
 
@@ -387,6 +393,8 @@ export default function About({ onLobby, onCollection, onReservation }) {
   }
 
   return <Root ref={root} aria-label="소개 — 루시아 호텔">
+    <Fade ref={edgeFar}><EdgeFill src="/images/about-bg.webp" /></Fade>
+    <Fade ref={edgeNear} style={{ opacity: 0 }}><EdgeFill src="/images/about-bg-near.webp" /></Fade>
     <Stage onClick={() => zoomed && zoomTo(0)}>
       <Bg ref={far} src="/images/about-bg.webp" alt="" draggable="false" />
       <Bg ref={near} src="/images/about-bg-near.webp" alt="" draggable="false" style={{ opacity: 0 }} />
@@ -398,9 +406,9 @@ export default function About({ onLobby, onCollection, onReservation }) {
         <Half><Sheet /></Half>
         {Array.from({ length: LEAVES }, (_, i) => <Leaf key={i} index={i} curl={curl.has(i)} register={register} />)}
       </BookBox>
+      <Arrow type="button" style={{ left: 96 }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); flip(-1) }}>{chevron(false)}</Arrow>
+      <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
     </Stage>
-    <Arrow type="button" style={{ left: '4vw' }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); flip(-1) }}>{chevron(false)}</Arrow>
-    <Arrow type="button" style={{ right: '4vw' }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
     <MenuBar tone="dark" current="about" onLobby={onLobby} onCollection={onCollection} onReservation={onReservation} />
   </Root>
 }
