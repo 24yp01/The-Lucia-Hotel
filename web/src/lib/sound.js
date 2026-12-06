@@ -36,17 +36,27 @@ function loadPaper(audio) {
     .catch(() => { paperLoading = false })
 }
 
+function paperContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext
+  if (!Ctx) return null
+  if (!paperAudio) {
+    const audio = new Ctx()
+    const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.5), audio.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    paperAudio = { audio, buffer }
+  }
+  return paperAudio
+}
+
+// 소개 화면에 들어올 때 미리 불러와 둔다(첫 장부터 녹음 소리가 나게)
+export function preloadFlipSound() {
+  try { const ctx = paperContext(); if (ctx) loadPaper(ctx.audio) } catch { /* 없어도 된다 */ }
+}
+
 export function flipSound(gain = 1) {
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext
-    if (!Ctx) return
-    if (!paperAudio) {
-      const audio = new Ctx()
-      const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.5), audio.sampleRate)
-      const data = buffer.getChannelData(0)
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-      paperAudio = { audio, buffer }
-    }
+    if (!paperContext()) return
     const { audio, buffer } = paperAudio
     audio.resume().catch(() => {})
     loadPaper(audio)

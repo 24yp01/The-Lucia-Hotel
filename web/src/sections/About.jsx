@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
-import { flipSound } from '../lib/sound.js'
+import { flipSound, preloadFlipSound } from '../lib/sound.js'
 import MenuBar from '../components/MenuBar.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { PAGES } from '../data/luciaPages.js'
@@ -231,6 +231,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
     const html = document.documentElement
     html.style.setProperty('--wm', '0')
     html.dataset.locked = 'true'
+    preloadFlipSound()
     scrollTo(0, 0)
     return () => html.style.removeProperty('--wm')
   }, [])
