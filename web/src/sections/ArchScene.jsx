@@ -43,7 +43,7 @@ const anim = ({ from, to }) => css`${drop} ${(to - from) * UNIT}s ${EASE} ${from
 const bob = keyframes`0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); }`
 const Hint = styled.div`
   position: absolute; left: 50%; bottom: 34px; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  transform: translateX(-50%); pointer-events: none; color: ${color.white}; opacity: ${p => (p.$on ? 0.85 : 0)}; transition: opacity 1.2s ease;
+  transform: translateX(-50%); pointer-events: none; color: ${color.white}; opacity: ${p => (p.$on ? 0.85 : 0)}; transition: opacity .7s ease;
   font-family: ${font.bookk}; font-weight: 700; font-size: 13px; letter-spacing: 3px; text-shadow: 0 1px 8px rgba(40, 62, 82, .55);
   svg { filter: drop-shadow(0 1px 6px rgba(40, 62, 82, .55)); animation: ${bob} 2.2s ease-in-out infinite; }
 `
@@ -116,12 +116,12 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
     return () => clearTimeout(timer)
   }, [])
 
-  // 스크롤 안내: 처음 한 번만, 커튼이 다 내려온 뒤에 나타나고 첫 스크롤에 사라진다
+  // 스크롤 안내: 처음 한 번만, 아치와 커튼이 다 내려오자마자 나타나고 첫 스크롤에 사라진다
   useEffect(() => {
     if (hinted) return undefined
     const hide = () => { hinted = true; setHint(false) }
-    const show = setTimeout(() => { if (!hinted && scrollY < 10) setHint(true) }, (CURTAIN.to * UNIT + 1.2) * 1000)
-    const off = setTimeout(hide, (CURTAIN.to * UNIT + 1.2) * 1000 + 9000)
+    const show = setTimeout(() => { if (!hinted && scrollY < 10) setHint(true) }, CURTAIN.to * UNIT * 1000)
+    const off = setTimeout(hide, CURTAIN.to * UNIT * 1000 + 9000)
     const onScroll = () => { if (scrollY > 10) hide() }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { clearTimeout(show); clearTimeout(off); window.removeEventListener('scroll', onScroll) }
