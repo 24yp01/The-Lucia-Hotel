@@ -66,8 +66,9 @@ const KeyBtn = styled.button`
     filter: contrast(1.1) saturate(1.25) drop-shadow(0 0 .6px rgba(52, 84, 110, .95)) drop-shadow(1px 3px 2.5px rgba(52, 84, 110, .5)); }
   svg { position: absolute; left: 50%; top: -2px; margin-left: -8px; pointer-events: none; }
 `
+/* 블러는 backdrop-filter 대신 미리 흐려 둔 그림으로 깐다(브라우저 창 크기를 바꿀 때 배경이 깨져 보이는 일을 막는다) */
 const Veil = styled.div`
-  position: absolute; inset: 0; z-index: 6; background: rgba(143, 169, 186, .74); backdrop-filter: blur(5px);
+  position: absolute; inset: 0; z-index: 6; overflow: hidden; background: #9fb6c5;
   animation: ${keyframes`from { opacity: 0; } to { opacity: 1; }`} .4s ease both;
 `
 const fadeOut = keyframes`to { opacity: 0; }`
@@ -197,7 +198,10 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
         </KeyBtn>
       </React.Fragment>)}
     </Stage>
-    {open && <Veil onClick={phase === 'form' ? close : undefined} />}
+    {open && <Veil onClick={phase === 'form' ? close : undefined}>
+      <EdgeFill src="/images/reservation-veil.webp" />
+      <Stage><Wall src="/images/reservation-veil.webp" alt="" draggable="false" /></Stage>
+    </Veil>}
     <Overlay>
       {open && phase !== 'fade' && <Invite $leaving={phase !== 'form'} onSubmit={submit} onClick={event => event.stopPropagation()} style={{ zIndex: 11 }} aria-label={`${open.no}호 초대장`}>
         <Tint $leaving={phase !== 'form'} />
