@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import { flipSound, preloadFlipSound } from '../lib/sound.js'
 import MenuBar from '../components/MenuBar.jsx'
+import Night from '../components/Night.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { PAGES } from '../data/luciaPages.js'
 import { color, font } from '../styles/theme.js'
@@ -410,6 +411,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
       <Arrow type="button" style={{ left: 96 }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); flip(-1) }}>{chevron(false)}</Arrow>
       <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
     </Stage>
-    <MenuBar tone="dark" current="about" onLobby={onLobby} onCollection={onCollection} onReservation={onReservation} />
+    <Night />
+    <MenuBar current="about" onLobby={onLobby} onCollection={onCollection} onReservation={onReservation} />
   </Root>
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
+import Night from '../components/Night.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { color, font } from '../styles/theme.js'
 
@@ -227,6 +228,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
       </Env>}
       {toast && <Toast key={toast.key} role="status">{toast.text}</Toast>}
     </Overlay>
-    <MenuBar tone="dark" current="reservation" onLobby={onLobby} onAbout={onAbout} onCollection={onCollection} />
+    <Night z={5} />
+    <MenuBar current="reservation" onLobby={onLobby} onAbout={onAbout} onCollection={onCollection} />
   </Root>
 }
