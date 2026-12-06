@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import styled, { css, keyframes } from 'styled-components'
+import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
@@ -9,7 +9,8 @@ import { color, font } from '../styles/theme.js'
 
 /**
  * 소개 — 북 스탠드 위의 『루시아기』.
- * 가만히 두면 5초마다 한 장씩 저절로 넘어가고, 누르면 책 쪽으로 확대되면서 그 쪽에서 멈춘다.
+ * 가만히 두면 3초마다 한 장씩 저절로 넘어가고, 누르면 책 쪽으로 확대되면서 그 쪽에서 멈춘다.
+ * 종이는 세로 조각으로 나눠 조금씩 꺾어 휘어지게 넘기고, 확대한 뒤에는 종이를 잡고 끌어서 넘길 수도 있다.
  * 배경 그림 두 장(멀리/가까이)은 2560×1440이고, 책은 코드로 그려서 두 그림의 책 받침(판) 위에 맞춘다.
  */
 const K = 1920 / 2560 // 그림 → 무대 배율
@@ -21,7 +22,9 @@ const BOARD_NEAR = [[712, 362], [1848, 362], [1960, 1005], [602, 1005]]
 const SW = 1320, SH = 840
 const LEAVES = 10 // 20쪽 = 종이 10장
 const LIFT = 0.5 // 넘어가는 종이가 판에서 떠오를 때 화면에서 위로 올라가는 정도
-const AUTO_MS = 5000
+const AUTO_MS = 3000
+const STRIPS = 22 // 넘어가는 종이를 세로로 잘게 나눈 조각 수(휘어지는 정도를 만든다)
+const BEND = 90 // 한창 넘어갈 때 종이 끝이 뒤처지는 최대 각도(도)
 
 const place = (quad, [u0, u1, v0, v1]) => {
   const [tl, tr, br, bl] = quad
@@ -66,10 +69,8 @@ const paper = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/s
 const body = `'Noto Serif KR', 'Noto Serif CJK KR', ${font.serif}`
 const ink = 'rgba(19, 19, 19, .86)'
 
-const shade = keyframes`0% { opacity: 0; } 45% { opacity: .5; } 100% { opacity: 0; }`
-const shadeB = keyframes`0% { opacity: 0; } 45% { opacity: .5; } 100% { opacity: 0; }`
 
-const Root = styled.main`position: fixed; inset: 0; z-index: 5; overflow: hidden; background: ${color.mist};`
+const Root = styled.main`position: fixed; inset: 0; z-index: 5; overflow: hidden; background: ${color.mist}; user-select: none; -webkit-user-select: none;`
 const Fade = styled.div`position: absolute; inset: 0; pointer-events: none;`
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
@@ -78,7 +79,8 @@ const Stage = styled.div`
 const Bg = styled.img`position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; user-select: none; pointer-events: none; will-change: transform, opacity;`
 const BookBox = styled.div`
   position: absolute; left: 0; top: 0; width: ${SW}px; height: ${SH}px; transform-origin: 0 0; transform-style: preserve-3d;
-  cursor: ${p => (p.$zoomed ? 'default' : 'pointer')};
+  cursor: ${p => (p.$zoomed ? 'grab' : 'pointer')}; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  &:active { cursor: ${p => (p.$zoomed ? 'grabbing' : 'pointer')}; }
 `
 const Cover = styled.div`
   position: absolute; left: -26px; top: -26px; width: ${SW + 52}px; height: ${SH + 52}px; border-radius: 10px;
@@ -89,23 +91,22 @@ const Stack = styled.div`
   background: repeating-linear-gradient(90deg, #f3f3f0 0 1px, #d5d7d3 1px 2px);
   ${p => (p.$left ? 'left: 0; transform: translateX(-100%);' : 'left: ' + SW + 'px;')}
 `
-const Half = styled.div`position: absolute; top: 0; width: ${SW / 2}px; height: ${SH}px; ${p => (p.$left ? 'left: 0;' : 'left: ' + SW / 2 + 'px;')}`
-const Leaf = styled.div`
+const Half = styled.div`position: absolute; top: 0; width: ${SW / 2}px; height: ${SH}px; overflow: hidden; ${p => (p.$left ? 'left: 0;' : 'left: ' + SW / 2 + 'px;')}`
+// 종이 한 장(뼈대): 한가운데(책등)에서 바깥쪽으로 펼쳐진 쪽
+const LeafBox = styled.div`
   position: absolute; left: ${SW / 2}px; top: 0; width: ${SW / 2}px; height: ${SH}px; transform-origin: 0 50%; transform-style: preserve-3d;
-  transform: translateZ(${p => (p.$flipped ? p.$i * 0.3 : (LEAVES - p.$i) * 0.3)}px) rotateY(${p => (p.$flipped ? -180 : 0)}deg);
-  transition: transform ${p => (p.$fast ? 0.7 : 0.95)}s cubic-bezier(.45, .05, .25, 1) ${p => p.$delay}s;
-  ${p => p.$instant && 'transition: none;'}
 `
-const Face = styled.div`
-  position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: ${color.white} ${paper};
+// 종이 조각: 앞 조각의 끝에 이어 붙고, 앞 조각을 기준으로 조금씩 꺾인다
+const Strip = styled.div`position: absolute; top: 0; height: ${SH}px; transform-origin: 0 50%; transform-style: preserve-3d;`
+const Side = styled.div`
+  position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden;
   ${p => p.$back && 'transform: rotateY(180deg);'}
-  &::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(${p => (p.$back || p.$right ? '270deg' : '90deg')}, rgba(60, 74, 86, .3), rgba(60, 74, 86, .08) 4%, transparent 11%); }
-  &::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-    background: linear-gradient(${p => (p.$back || p.$right ? '270deg' : '90deg')}, rgba(40, 52, 62, .55), rgba(40, 52, 62, 0) 70%);
-    ${p => p.$turn > 0 && css`animation: ${p.$turn % 2 ? shade : shadeB} ${p.$fast ? 0.7 : 0.95}s ease-in-out ${p.$delay}s both;`}
-  }
 `
+const Sheet = styled.div`
+  position: absolute; top: 0; width: ${SW / 2}px; height: ${SH}px; background: ${color.white} ${paper};
+  &::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(${p => (p.$back ? '270deg' : '90deg')}, rgba(60, 74, 86, .3), rgba(60, 74, 86, .08) 4%, transparent 11%); }
+`
+const Shade = styled.div`position: absolute; inset: 0; pointer-events: none; background: rgb(30, 42, 52); opacity: 0;`
 const Head = styled.div`
   position: absolute; top: 34px; left: ${p => (p.$left ? '62px' : 'auto')}; right: ${p => (p.$left ? 'auto' : '62px')};
   font-family: ${font.bookk}; font-weight: 700; font-size: 15px; letter-spacing: .12em; color: rgba(19, 19, 19, .6);
@@ -130,11 +131,8 @@ const Chapter = styled.div`
 const Title = styled.div`
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   font-family: ${font.bookk}; font-weight: 700; color: ${ink};
-  img { width: 62px; opacity: .85; margin-bottom: 38px; }
-  h1 { margin: 0; font-size: 66px; line-height: 1.1; letter-spacing: .22em; padding-left: .22em; }
-  small { margin-top: 18px; font-size: 14px; letter-spacing: .5em; padding-left: .5em; color: rgba(19, 19, 19, .6); }
-  hr { width: 120px; border: 0; border-top: 1px solid ${color.brand}; margin: 44px 0 36px; }
-  p { margin: 0; font-family: ${body}; font-weight: 400; font-size: 19px; line-height: 32px; color: rgba(19, 19, 19, .72); letter-spacing: -.01em; }
+  img { width: 92px; opacity: .88; margin-bottom: 54px; }
+  p { margin: 0; font-family: ${body}; font-weight: 400; font-size: 24px; line-height: 40px; color: rgba(19, 19, 19, .75); letter-spacing: -.01em; }
 `
 const End = styled.div`
   position: absolute; left: 50px; width: 548px; bottom: 74px; text-align: center; font-size: 15px; line-height: 26px; color: rgba(19, 19, 19, .6); font-style: italic;
@@ -147,12 +145,6 @@ const Arrow = styled.button`
   &:hover:not(:disabled) { opacity: 1; background: rgba(245, 245, 243, .85); }
   &:disabled { opacity: ${p => (p.$on ? 0.25 : 0)}; cursor: default; }
 `
-const Back = styled.button`
-  position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); margin: 0; padding: 8px 18px; border: 0; background: none; cursor: pointer;
-  font-family: ${font.bookk}; font-weight: 700; font-size: 16px; letter-spacing: .08em; color: ${color.black};
-  opacity: ${p => (p.$on ? 0.6 : 0)}; pointer-events: ${p => (p.$on ? 'auto' : 'none')}; transition: opacity .4s;
-  &:hover { opacity: 1; }
-`
 
 const chevron = right => <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', margin: 'auto' }} aria-hidden="true"><path d={right ? 'M8 4l7 7-7 7' : 'M14 4l-7 7 7 7'} /></svg>
 
@@ -160,9 +152,6 @@ function Content({ no, left }) {
   if (no === 1) {
     return <Title>
       <img src="/images/logo-mark.png" alt="" />
-      <h1>루시아기</h1>
-      <small>THE BOOK OF LUCIA</small>
-      <hr />
       <p>호텔 루시아의 시작과<br />그 집의 규례를 기록한 책</p>
     </Title>
   }
@@ -181,6 +170,43 @@ function Content({ no, left }) {
   </>
 }
 
+// 종이 한 장. curl이면 세로 조각 여러 개로 나눠 휘어지게 하고, 아니면 한 조각(평평한 종이)으로 그린다.
+const Leaf = React.memo(function Leaf({ index, curl, register }) {
+  const n = curl ? STRIPS : 1
+  const half = SW / 2
+  const w = half / n
+  const build = j => {
+    const width = w + (j < n - 1 ? 1 : 0) // 조각 사이에 실금이 생기지 않게 살짝 겹친다
+    return <Strip key={j} data-s={j} style={{ left: j === 0 ? 0 : w, width }}>
+      <Side><Sheet style={{ left: -j * w }}><Content no={2 * index + 1} left={false} /></Sheet><Shade /></Side>
+      <Side $back><Sheet $back style={{ left: -(half - (j * w + width)) }}><Content no={2 * index + 2} left /></Sheet><Shade /></Side>
+      {j < n - 1 && build(j + 1)}
+    </Strip>
+  }
+  return <LeafBox ref={el => register(index, el)}>{build(0)}</LeafBox>
+})
+
+const rad = Math.PI / 180
+// 종이의 각도(0=오른쪽에 펼쳐짐, 180=왼쪽에 펼쳐짐)에 맞춰 조각들을 꺾고 음영을 입힌다
+function paintLeaf(el, index, theta) {
+  if (!el) return
+  el.style.transform = `translateZ(${(theta > 90 ? index : LEAVES - index) * 0.3}px) rotateY(${-theta}deg)`
+  const strips = el.querySelectorAll('[data-s]')
+  const n = strips.length
+  const bend = BEND * Math.sin(theta * rad)
+  let angle = theta
+  strips.forEach((strip, j) => {
+    if (j > 0) {
+      const turn = (bend * (0.25 + 0.75 * (j / (n - 1)))) / n
+      angle -= turn
+      strip.style.transform = `rotateY(${turn}deg)`
+    }
+    const s = Math.sin(Math.min(Math.max(angle, 0), 180) * rad)
+    strip.children[0].lastChild.style.opacity = (0.34 * Math.pow(s, 1.2)).toFixed(3)
+    strip.children[1].lastChild.style.opacity = (0.16 * s).toFixed(3)
+  })
+}
+
 export default function About({ onLobby, onCollection, onReservation }) {
   const root = useRef(null)
   const book = useRef(null)
@@ -190,9 +216,14 @@ export default function About({ onLobby, onCollection, onReservation }) {
   const edgeNear = useRef(null)
   const progress = useRef(0)
   const frame = useRef(0)
+  const leafEls = useRef([])
+  const angles = useRef(Array(LEAVES).fill(0)) // 종이마다 지금 각도
+  const motions = useRef([]) // 진행 중인 넘김 {leaf, from, to, start, delay, dur}
+  const drag = useRef(null)
+  const loop = useRef(0)
+  const spreadRef = useRef(0)
   const [spread, setSpread] = useState(0) // 0~10: 지금 펼쳐진 면
-  const [rewind, setRewind] = useState(false)
-  const [turns, setTurns] = useState(() => Array(LEAVES).fill(0))
+  const [curl, setCurl] = useState(() => new Set()) // 지금 휘어지는 종이(조각으로 나눠 그리는 종이)
   const [zoomed, setZoomed] = useState(false)
   const still = useMemo(() => prefersReducedMotion(), [])
   useFitScale(root)
@@ -238,51 +269,126 @@ export default function About({ onLobby, onCollection, onReservation }) {
     frame.current = requestAnimationFrame(step)
     setZoomed(target === 1)
   }, [apply, still])
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(() => () => { cancelAnimationFrame(frame.current); cancelAnimationFrame(loop.current) }, [])
 
-  const spreadRef = useRef(0)
+  const register = useCallback((i, el) => { leafEls.current[i] = el }, [])
+  const paint = leaf => paintLeaf(leafEls.current[leaf], leaf, angles.current[leaf])
+  // 조각 구조가 바뀌면(휘어지는 종이가 바뀌면) 다시 그린다
+  useLayoutEffect(() => { for (let i = 0; i < LEAVES; i++) paint(i) })
+
+  const needCurl = (leaf, on) => setCurl(set => {
+    if (set.has(leaf) === on) return set
+    const next = new Set(set)
+    if (on) next.add(leaf); else next.delete(leaf)
+    return next
+  })
+
+  // 종이를 움직이는 반복(넘김이 있는 동안만 돈다)
+  const tick = useCallback(now => {
+    loop.current = 0
+    const list = motions.current
+    list.forEach(m => {
+      const t = now - m.start - m.delay
+      if (t < 0) return
+      const k = Math.min(1, t / m.dur)
+      angles.current[m.leaf] = m.from + (m.to - m.from) * ease(k)
+      paint(m.leaf)
+      if (k >= 1) m.done = true
+    })
+    const finished = list.filter(m => m.done)
+    if (finished.length) {
+      motions.current = list.filter(m => !m.done)
+      finished.forEach(m => { if (!motions.current.some(o => o.leaf === m.leaf) && !(drag.current && drag.current.leaf === m.leaf)) needCurl(m.leaf, false) })
+    }
+    if (motions.current.length) loop.current = requestAnimationFrame(tick)
+  }, [])
+  const turnLeaf = useCallback((leaf, to, { delay = 0, dur = 950 } = {}) => {
+    motions.current = motions.current.filter(m => m.leaf !== leaf)
+    needCurl(leaf, true)
+    motions.current.push({ leaf, from: angles.current[leaf], to, start: performance.now(), delay, dur: still ? 1 : dur })
+    if (!loop.current) loop.current = requestAnimationFrame(tick)
+  }, [tick, still])
+
   const move = useCallback(to => { spreadRef.current = to; setSpread(to) }, [])
   const flip = useCallback(dir => {
     const now = spreadRef.current
     const leaf = dir > 0 ? now : now - 1
     if (leaf < 0 || leaf >= LEAVES) return
-    setTurns(list => list.map((n, i) => (i === leaf ? n + 1 : n)))
+    turnLeaf(leaf, dir > 0 ? 180 : 0)
     move(now + dir)
-  }, [move])
-  const next = useCallback(() => flip(1), [flip])
-  const prev = useCallback(() => flip(-1), [flip])
+  }, [move, turnLeaf])
+  const rewind = useCallback(() => {
+    for (let i = 0; i < spreadRef.current; i++) turnLeaf(i, 0, { delay: (spreadRef.current - 1 - i) * 90, dur: 750 })
+    move(0)
+  }, [move, turnLeaf])
 
-  // 가만히 두면 5초마다 한 장씩 넘어가고, 끝에 닿으면 처음으로 되감는다
+  // 가만히 두면 3초마다 한 장씩 넘어가고, 끝에 닿으면 처음으로 되감는다
   useEffect(() => {
     if (zoomed || still) return undefined
-    let reset
-    const id = setInterval(() => {
-      if (spreadRef.current >= LEAVES) {
-        setRewind(true)
-        move(0)
-        reset = setTimeout(() => setRewind(false), 1700)
-      } else flip(1)
-    }, AUTO_MS)
-    return () => { clearInterval(id); clearTimeout(reset) }
-  }, [zoomed, still, flip, move])
+    const id = setInterval(() => { if (spreadRef.current >= LEAVES) rewind(); else flip(1) }, AUTO_MS)
+    return () => clearInterval(id)
+  }, [zoomed, still, flip, rewind])
 
   // 확대 중에는 방향키로 넘기고 Esc로 돌아간다
   useEffect(() => {
     const onKey = event => {
       if (event.key === 'Escape' && zoomed) zoomTo(0)
-      if (zoomed && event.key === 'ArrowRight') next()
-      if (zoomed && event.key === 'ArrowLeft') prev()
+      if (zoomed && event.key === 'ArrowRight') flip(1)
+      if (zoomed && event.key === 'ArrowLeft') flip(-1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [zoomed, zoomTo, next, prev])
+  }, [zoomed, zoomTo, flip])
 
-  const onBook = event => {
-    event.stopPropagation()
-    if (!zoomed) { zoomTo(1); return }
+  // 책을 누르면 확대, 확대한 뒤에는 쪽을 누르거나 종이를 잡고 끌어서 넘긴다
+  const unit = event => {
     const box = book.current.getBoundingClientRect()
-    if (event.clientX < box.left + box.width / 2) prev()
-    else next()
+    return (event.clientX - box.left) / box.width // 0(책 왼쪽 끝) ~ 1(오른쪽 끝)
+  }
+  const onDown = event => {
+    event.stopPropagation()
+    const u = unit(event)
+    const side = u >= 0.5 ? 1 : -1
+    const now = spreadRef.current
+    const leaf = side > 0 ? now : now - 1
+    drag.current = { x: event.clientX, u0: u, side, leaf: leaf >= 0 && leaf < LEAVES ? leaf : -1, active: false, last: u, lastT: performance.now(), v: 0 }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const onMove = event => {
+    const d = drag.current
+    if (!d || !zoomed || d.leaf < 0) return
+    if (!d.active) {
+      if (Math.abs(event.clientX - d.x) < 6) return
+      d.active = true
+      motions.current = motions.current.filter(m => m.leaf !== d.leaf)
+      needCurl(d.leaf, true)
+    }
+    const u = unit(event)
+    const grab = Math.max(0.18, Math.abs(d.u0 - 0.5) * 2) // 종이를 잡은 곳이 한가운데에서 얼마나 먼지(0~1)
+    const cos = Math.min(1, Math.max(-1, ((u - 0.5) * 2) / grab))
+    angles.current[d.leaf] = Math.acos(cos) / rad
+    paint(d.leaf)
+    const t = performance.now()
+    if (t > d.lastT) d.v = (d.v * 0.5) + (((u - d.last) / (t - d.lastT)) * 1000) * 0.5
+    d.last = u; d.lastT = t
+  }
+  const onUp = event => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    if (!zoomed) { zoomTo(1); return }
+    if (!d.active) { // 그냥 눌렀다 뗀 것: 눌린 쪽 방향으로 한 장 넘긴다
+      flip(d.side > 0 ? 1 : -1)
+      return
+    }
+    const theta = angles.current[d.leaf]
+    const forward = d.v * -d.side // 종이를 넘기는 방향으로 빠르게 쳤는지(+) 되돌렸는지(-)
+    let done = d.side > 0 ? theta > 90 : theta < 90
+    if (forward > 1.8) done = true
+    else if (forward < -1.8) done = false
+    const to = done ? (d.side > 0 ? 180 : 0) : (d.side > 0 ? 0 : 180)
+    turnLeaf(d.leaf, to, { dur: 220 + 520 * (Math.abs(to - theta) / 180) })
+    if (done) move(d.side > 0 ? d.leaf + 1 : d.leaf)
   }
 
   return <Root ref={root} aria-label="소개 — 루시아기">
@@ -291,24 +397,16 @@ export default function About({ onLobby, onCollection, onReservation }) {
     <Stage onClick={() => zoomed && zoomTo(0)}>
       <Bg ref={far} src="/images/about-bg.webp" alt="" draggable="false" />
       <Bg ref={near} src="/images/about-bg-near.webp" alt="" draggable="false" style={{ opacity: 0 }} />
-      <BookBox ref={book} $zoomed={zoomed} onClick={onBook}>
+      <BookBox ref={book} $zoomed={zoomed} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={event => event.stopPropagation()} onDragStart={event => event.preventDefault()}>
         <Cover />
         <Stack $left $n={spread} />
         <Stack $n={LEAVES - spread} />
-        <Half $left><Face $right /></Half>
-        <Half><Face /></Half>
-        {Array.from({ length: LEAVES }, (_, i) => {
-          const flipped = i < spread
-          const delay = rewind ? (LEAVES - 1 - i) * 0.07 : 0
-          return <Leaf key={i} $i={i} $flipped={flipped} $delay={delay} $fast={rewind} $instant={still}>
-            <Face $turn={turns[i]} $fast={rewind} $delay={delay}><Content no={2 * i + 1} left={false} /></Face>
-            <Face $back $turn={turns[i]} $fast={rewind} $delay={delay}><Content no={2 * i + 2} left /></Face>
-          </Leaf>
-        })}
+        <Half $left><Sheet $back /></Half>
+        <Half><Sheet /></Half>
+        {Array.from({ length: LEAVES }, (_, i) => <Leaf key={i} index={i} curl={curl.has(i)} register={register} />)}
       </BookBox>
-      <Arrow type="button" style={{ left: 96 }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); prev() }}>{chevron(false)}</Arrow>
-      <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); next() }}>{chevron(true)}</Arrow>
-      <Back type="button" $on={zoomed} onClick={event => { event.stopPropagation(); zoomTo(0) }}>돌아가기</Back>
+      <Arrow type="button" style={{ left: 96 }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); flip(-1) }}>{chevron(false)}</Arrow>
+      <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
     </Stage>
     <MenuBar tone="dark" current="about" onLobby={onLobby} onCollection={onCollection} onReservation={onReservation} />
   </Root>
