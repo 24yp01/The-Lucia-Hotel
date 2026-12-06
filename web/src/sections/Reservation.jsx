@@ -34,8 +34,8 @@ const today = () => new Date().toISOString().slice(0, 10)
 const addDay = (iso, n) => { const d = new Date(iso); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
 
 const sway = keyframes`
-  0%, 100% { transform: rotate(-1.6deg); }
-  50% { transform: rotate(1.6deg); }
+  0%, 100% { transform: rotate(-1.1deg) translateZ(0); }
+  50% { transform: rotate(1.1deg) translateZ(0); }
 `
 const rise = keyframes`from { opacity: 0; transform: translate(-50%, -48%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); }`
 
@@ -53,8 +53,8 @@ const Plate = styled.span`
   color: rgba(19, 19, 19, .5);
 `
 const Swing = styled.span`
-  display: block; width: 100%; height: 100%; transform-origin: 50% 0;
-  animation: ${sway} 5.2s ease-in-out infinite; animation-delay: -${p => p.$d}s;
+  display: block; width: 100%; height: 100%; transform-origin: 50% 0; will-change: transform; backface-visibility: hidden;
+  animation: ${sway} 6.4s ease-in-out infinite; animation-delay: -${p => p.$d}s;
 `
 const KeyBtn = styled.button`
   position: absolute; width: 56px; height: 116px; margin: 0 0 0 -28px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -126,10 +126,11 @@ const Wax = styled.img`
   filter: drop-shadow(0 8px 6px rgba(52, 84, 110, .4));
 `
 const Toast = styled.p`
-  position: absolute; left: 50%; bottom: 64px; margin: 0; padding: 12px 26px; transform: translateX(-50%); white-space: nowrap; z-index: 6;
-  border-radius: 999px; background: rgba(245, 245, 243, .9); box-shadow: 0 0 0 1px rgba(143, 169, 186, .5);
-  font-family: ${font.bookk}; font-weight: 700; font-size: 16px; color: rgba(19, 19, 19, .72);
-  animation: ${keyframes`0% { opacity: 0; transform: translate(-50%, 10px); } 8%, 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; }`} 6s ease both;
+  position: absolute; left: 50%; bottom: 96px; margin: 0; padding: 20px 44px; transform: translateX(-50%); white-space: nowrap; z-index: 6;
+  border-radius: 999px; background: rgba(110, 140, 160, .96); border: 1px solid rgba(245, 245, 243, .75);
+  box-shadow: 0 14px 34px rgba(52, 84, 110, .45); text-align: center;
+  font-family: ${font.bookk}; font-weight: 700; font-size: 22px; letter-spacing: .5px; color: ${color.white};
+  animation: ${keyframes`0% { opacity: 0; transform: translate(-50%, 16px); } 8%, 86% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); }`} 6s ease both;
 `
 
 export default function Reservation({ onLobby, onAbout, onCollection }) {
@@ -167,7 +168,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
   function close() { setOpen(null); setPhase('form') }
   function finish() {
     setBooked(list => [...list, open.no])
-    setToast({ key: Date.now(), text: `${open.no}호 · ${form.inDate.slice(5).replace('-', '.')} → ${form.outDate.slice(5).replace('-', '.')}` })
+    setToast({ key: Date.now(), text: `${open.no}호 예약이 접수되었어요 · ${form.inDate.slice(5).replace('-', '.')} → ${form.outDate.slice(5).replace('-', '.')}` })
     setOpen(null); setPhase('form')
   }
   // 편지가 봉투에 들어가고 → 덮개가 닫히고 → 왁스가 찍힌 뒤 → 천천히 사라진다
