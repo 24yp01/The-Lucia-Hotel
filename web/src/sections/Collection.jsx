@@ -3,6 +3,8 @@ import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
 import Night from '../components/Night.jsx'
+import ThemeToggle from '../components/ThemeToggle.jsx'
+import { themed, useTheme } from '../lib/theme.js'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { color, font } from '../styles/theme.js'
 
@@ -52,6 +54,7 @@ const speaker = on => <svg width="22" height="22" viewBox="0 0 24 24" fill="none
   {on ? <><path d="M16 9.2a4 4 0 0 1 0 5.6" /><path d="M18.6 6.6a7.7 7.7 0 0 1 0 10.8" /></> : <path d="M16.5 9.5l5 5m0-5l-5 5" />}
 </svg>
 export default function Collection({ onLobby, onAbout, onReservation }) {
+  const theme = useTheme()
   const root = useRef(null)
   const video = useRef(null)
   const [ready, setReady] = useState(false)
@@ -113,7 +116,8 @@ export default function Collection({ onLobby, onAbout, onReservation }) {
     </Stage>
     <Dim /><Dark /><Glow />
     <Sound type="button" onClick={toggle} aria-label={sound ? '소리 끄기' : '소리 켜기'} aria-pressed={sound}>{speaker(sound)}</Sound>
-    <Night />
+    {theme === 'dark' && <Night />}
+    <ThemeToggle />
     <MenuBar current="collection" onLobby={onLobby} onAbout={onAbout} onReservation={onReservation} />
   </Root>
 }
