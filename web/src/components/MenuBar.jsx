@@ -16,14 +16,14 @@ const Bar = styled.nav`
   button:hover, button[aria-current='page'] { opacity: 1; }
 `
 
-export default function MenuBar({ tone, current, onLobby, onCollection, onReservation }) {
+export default function MenuBar({ tone, current, onLobby, onAbout, onCollection, onReservation }) {
   const ref = useRef(null)
   useFitScale(ref)
   const page = name => (current === name ? 'page' : undefined)
   return <Wrap ref={ref}>
     <Bar aria-label="주 메뉴" $dark={tone === 'dark'}>
       <button type="button" style={{ left: 695 }} onClick={onLobby}>로비</button>
-      <button type="button" style={{ left: 853 }}>소개</button>
+      <button type="button" style={{ left: 853 }} aria-current={page('about')} onClick={onAbout}>소개</button>
       <button type="button" style={{ left: 1011 }} aria-current={page('collection')} onClick={onCollection}>컬렉션</button>
       <button type="button" style={{ left: 1188 }} aria-current={page('reservation')} onClick={onReservation}>예약</button>
     </Bar>

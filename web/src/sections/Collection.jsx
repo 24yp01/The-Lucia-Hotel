@@ -45,7 +45,7 @@ const Sound = styled.button`
   position: absolute; right: 36px; bottom: 30px; padding: 8px 14px; border: 1px solid rgba(245, 245, 243, .6); border-radius: 999px;
   background: rgba(143, 169, 186, .35); color: ${color.white}; font-family: ${font.bookk}; font-weight: 700; font-size: 14px; cursor: pointer;
 `
-export default function Collection({ onLobby, onReservation }) {
+export default function Collection({ onLobby, onAbout, onReservation }) {
   const root = useRef(null)
   const video = useRef(null)
   const [ready, setReady] = useState(false)
@@ -107,6 +107,6 @@ export default function Collection({ onLobby, onReservation }) {
     </Stage>
     <Dim /><Dark /><Glow />
     <Sound type="button" onClick={toggle}>{sound ? '소리 끄기' : '소리 켜기'}</Sound>
-    <MenuBar current="collection" onLobby={onLobby} onReservation={onReservation} />
+    <MenuBar current="collection" onLobby={onLobby} onAbout={onAbout} onReservation={onReservation} />
   </Root>
 }

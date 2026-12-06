@@ -5,6 +5,7 @@ import HandCursor from './components/HandCursor.jsx'
 import Watermark from './components/Watermark.jsx'
 import Reception from './sections/Reception.jsx'
 import ArchScene from './sections/ArchScene.jsx'
+import About from './sections/About.jsx'
 import Collection from './sections/Collection.jsx'
 import Reservation from './sections/Reservation.jsx'
 import { prefersReducedMotion } from './lib/sound.js'
@@ -46,6 +47,7 @@ export default function App() {
     timers.current.forEach(clearTimeout)
     setScene(name)
   }
+  const about = () => go('about')
   const collection = () => go('collection')
   const reservation = () => go('reservation')
 
@@ -55,8 +57,9 @@ export default function App() {
     <HandCursor key={run} />
     <Watermark />
     <Under><Reception key={run} onEnter={enter} /></Under>
-    {scene === 'collection' && <Collection onLobby={lobby} onReservation={reservation} />}
-    {scene === 'reservation' && <Reservation onLobby={lobby} onCollection={collection} />}
-    {scene === 'arch' && <ArchScene onLobby={lobby} onCollection={collection} onReservation={reservation} />}
+    {scene === 'about' && <About onLobby={lobby} onCollection={collection} onReservation={reservation} />}
+    {scene === 'collection' && <Collection onLobby={lobby} onAbout={about} onReservation={reservation} />}
+    {scene === 'reservation' && <Reservation onLobby={lobby} onAbout={about} onCollection={collection} />}
+    {scene === 'arch' && <ArchScene onLobby={lobby} onAbout={about} onCollection={collection} onReservation={reservation} />}
   </>
 }
