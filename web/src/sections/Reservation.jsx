@@ -131,7 +131,7 @@ const Toast = styled.p`
   animation: ${keyframes`0% { opacity: 0; transform: translate(-50%, 10px); } 8%, 82% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; }`} 6s ease both;
 `
 
-export default function Reservation({ onLobby, onCollection }) {
+export default function Reservation({ onLobby, onAbout, onCollection }) {
   const root = useRef(null)
   const firstField = useRef(null)
   const [open, setOpen] = useState(null) // 고른 객실
@@ -225,6 +225,6 @@ export default function Reservation({ onLobby, onCollection }) {
       </Env>}
       {toast && <Toast key={toast.key} role="status">{toast.text}</Toast>}
     </Overlay>
-    <MenuBar tone="dark" current="reservation" onLobby={onLobby} onCollection={onCollection} />
+    <MenuBar tone="dark" current="reservation" onLobby={onLobby} onAbout={onAbout} onCollection={onCollection} />
   </Root>
 }

@@ -82,7 +82,7 @@ const range = (p, { from, to }) => clamp((p - from) / (to - from))
 const ease = t => t * t * (3 - 2 * t)
 const mix = (a, b, t) => a + (b - a) * t
 
-export default function ArchScene({ onLobby, onCollection, onReservation }) {
+export default function ArchScene({ onLobby, onAbout, onCollection, onReservation }) {
   const track = useRef(null)
   const viewport = useRef(null)
   const curtain = useRef(null)
@@ -172,7 +172,7 @@ export default function ArchScene({ onLobby, onCollection, onReservation }) {
           <StartStage>
           <Nav aria-label="주 메뉴">
             <button type="button" style={{ left: 695 }} onClick={onLobby}>로비</button>
-            <button type="button" style={{ left: 853 }}>소개</button>
+            <button type="button" style={{ left: 853 }} onClick={onAbout}>소개</button>
             <button type="button" style={{ left: 1011 }} onClick={onCollection}>컬렉션</button>
             <button type="button" style={{ left: 1188 }} onClick={onReservation}>예약</button>
           </Nav>
