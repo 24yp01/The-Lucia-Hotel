@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
-import useCoverScale from '../hooks/useCoverScale.js'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
+import EdgeFill from '../components/EdgeFill.jsx'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -41,9 +41,9 @@ const rise = keyframes`from { opacity: 0; transform: translate(-50%, -48%) scale
 const Root = styled.main`position: fixed; inset: 0; z-index: 5; overflow: hidden; background: ${color.mist};`
 const Stage = styled.div`
   position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
-  transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) scale(var(--f, 1)); transform-origin: 50% 50%;
 `
-const Overlay = styled(Stage)`z-index: 7; transform: translate(-50%, -50%) scale(var(--f, 1)); pointer-events: none; > form { pointer-events: auto; }`
+const Overlay = styled(Stage)`z-index: 7; pointer-events: none; > form { pointer-events: auto; }`
 const Wall = styled.img`position: absolute; inset: 0; width: 1920px; height: 1080px; user-select: none;`
 
 const Plate = styled.span`
@@ -87,13 +87,12 @@ const Paper = styled.div`
 const Room = styled.p`margin: 0 0 10px; text-align: center; font-size: 14px; letter-spacing: 2px; color: rgba(245, 245, 243, .85);`
 const Row = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 14px;`
 const Field = styled.label`
-  display: block; margin-bottom: 9px; font-size: 12px; line-height: 16px; letter-spacing: .5px; color: rgba(245, 245, 243, .8);
+  display: block; margin-bottom: 17px; font-size: 12px; line-height: 16px; letter-spacing: .5px; color: rgba(245, 245, 243, .8);
   input, textarea {
     display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 0 2px; height: 32px; border: 0; border-bottom: 1px solid rgba(245, 245, 243, .7);
     background: transparent; font: inherit; font-size: 15px; line-height: 22px; color: ${color.white}; outline: none; border-radius: 0; cursor: text; color-scheme: dark;
   }
   input::placeholder, textarea::placeholder { color: rgba(245, 245, 243, .55); }
-  textarea { resize: none; height: 58px; padding: 5px 2px; }
   input:focus, textarea:focus { border-bottom-color: #fff; }
   input[type='date']::-webkit-inner-spin-button, input[type='date']::-webkit-clear-button { display: none; -webkit-appearance: none; }
 `
@@ -141,8 +140,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
   const [toast, setToast] = useState(null)
   const timers = useRef([])
   const [form, setForm] = useState({ name: '', inDate: today(), outDate: addDay(today(), 1), note: '' })
-  useCoverScale(root) // 배경·열쇠판은 화면을 꽉 채우고
-  useFitScale(root) // 초대장·봉투는 통째로 보이게
+  useFitScale(root)
 
   useEffect(() => {
     const html = document.documentElement
@@ -181,6 +179,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
   }
 
   return <Root ref={root} id="reservation" aria-label="예약">
+    <EdgeFill src="/images/reservation-bg.webp" />
     <Stage>
       <Wall src="/images/reservation-bg.webp" alt="" draggable="false" />
       {ROOMS.map(room => <React.Fragment key={room.no}>
@@ -198,6 +197,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
       </React.Fragment>)}
     </Stage>
     {open && <Veil onClick={phase === 'form' ? close : undefined}>
+      <EdgeFill src="/images/reservation-veil.webp" />
       <Stage><Wall src="/images/reservation-veil.webp" alt="" draggable="false" /></Stage>
     </Veil>}
     <Overlay>
@@ -214,7 +214,7 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
               }} /></Field>
               <Field>체크아웃<input type="date" min={addDay(form.inDate, 1)} value={form.outDate} onChange={set('outDate')} /></Field>
             </Row>
-            <Field>요청사항<textarea value={form.note} onChange={set('note')} placeholder="전하고 싶은 말이 있다면" /></Field>
+            <Field>요청사항<input value={form.note} onChange={set('note')} placeholder="전하고 싶은 말이 있다면" autoComplete="off" /></Field>
             <Submit type="submit" disabled={!valid}>초대장 봉인하기</Submit>
           </>
         </Paper>
