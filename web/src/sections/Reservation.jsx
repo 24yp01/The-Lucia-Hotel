@@ -81,19 +81,19 @@ const Invite = styled.form`
 `
 const Tint = styled.span`position: absolute; left: 10%; right: 10%; top: 30%; bottom: 14%; background: radial-gradient(ellipse 62% 56% at 50% 50%, rgba(94, 124, 146, .42), rgba(94, 124, 146, 0) 100%); pointer-events: none; animation: ${p => (p.$leaving ? fadeOut : 'none')} .3s ease forwards;`
 const Paper = styled.div`
-  position: absolute; left: 18%; right: 18%; top: 34%; bottom: 20%; display: flex; flex-direction: column;
+  position: absolute; left: 22%; right: 22%; top: 34%; bottom: 20%; display: flex; flex-direction: column;
   animation: ${p => (p.$leaving ? fadeOut : 'none')} .3s ease forwards;
 `
 const Room = styled.p`margin: 0 0 10px; text-align: center; font-size: 14px; letter-spacing: 2px; color: rgba(245, 245, 243, .85);`
-const Row = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 16px;`
+const Row = styled.div`display: grid; grid-template-columns: 1fr 1fr; gap: 14px;`
 const Field = styled.label`
-  display: block; margin-bottom: 9px; font-size: 12px; letter-spacing: .5px; color: rgba(245, 245, 243, .8);
+  display: block; margin-bottom: 9px; font-size: 12px; line-height: 16px; letter-spacing: .5px; color: rgba(245, 245, 243, .8);
   input, textarea {
-    display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 5px 2px; border: 0; border-bottom: 1px solid rgba(245, 245, 243, .7);
-    background: transparent; font: inherit; font-size: 15px; color: ${color.white}; outline: none; border-radius: 0; cursor: text; color-scheme: dark;
+    display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 0 2px; height: 32px; border: 0; border-bottom: 1px solid rgba(245, 245, 243, .7);
+    background: transparent; font: inherit; font-size: 15px; line-height: 22px; color: ${color.white}; outline: none; border-radius: 0; cursor: text; color-scheme: dark;
   }
   input::placeholder, textarea::placeholder { color: rgba(245, 245, 243, .55); }
-  textarea { resize: none; height: 52px; }
+  textarea { resize: none; height: 58px; padding: 5px 2px; }
   input:focus, textarea:focus { border-bottom-color: #fff; }
   input[type='date']::-webkit-inner-spin-button, input[type='date']::-webkit-clear-button { display: none; -webkit-appearance: none; }
 `

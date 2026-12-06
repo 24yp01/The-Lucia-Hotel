@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useCoverScale from '../hooks/useCoverScale.js'
+import { flipSound } from '../lib/sound.js'
 import MenuBar from '../components/MenuBar.jsx'
 import { PAGES } from '../data/luciaPages.js'
 import { color, font } from '../styles/theme.js'
@@ -306,9 +307,11 @@ export default function About({ onLobby, onCollection, onReservation }) {
     const leaf = dir > 0 ? now : now - 1
     if (leaf < 0 || leaf >= LEAVES) return
     turnLeaf(leaf, dir > 0 ? 180 : 0)
+    flipSound()
     move(now + dir)
   }, [move, turnLeaf])
   const rewind = useCallback(() => {
+    flipSound(0.8)
     for (let i = 0; i < spreadRef.current; i++) turnLeaf(i, 0, { delay: (spreadRef.current - 1 - i) * 90, dur: 750 })
     move(0)
   }, [move, turnLeaf])
@@ -379,6 +382,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
     else if (forward < -1.8) done = false
     const to = done ? (d.side > 0 ? 180 : 0) : (d.side > 0 ? 0 : 180)
     turnLeaf(d.leaf, to, { dur: 220 + 520 * (Math.abs(to - theta) / 180) })
+    flipSound(done ? 1 : 0.6)
     if (done) move(d.side > 0 ? d.leaf + 1 : d.leaf)
   }
 

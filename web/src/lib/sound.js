@@ -20,3 +20,36 @@ export function ringBell() {
 }
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// 종이 넘기는 소리(샥): 걸러 낸 잡음을 짧게 쓸어 올린다. 오디오 장치는 한 번만 만들어 계속 쓴다.
+let paperAudio = null
+export function flipSound(gain = 1) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext
+    if (!Ctx) return
+    if (!paperAudio) {
+      const audio = new Ctx()
+      const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.4), audio.sampleRate)
+      const data = buffer.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+      paperAudio = { audio, buffer }
+    }
+    const { audio, buffer } = paperAudio
+    audio.resume().catch(() => {})
+    const now = audio.currentTime
+    const source = audio.createBufferSource()
+    source.buffer = buffer
+    const band = audio.createBiquadFilter()
+    band.type = 'bandpass'
+    band.Q.value = 0.9
+    band.frequency.setValueAtTime(1800, now)
+    band.frequency.exponentialRampToValueAtTime(5200, now + 0.3)
+    const envelope = audio.createGain()
+    envelope.gain.setValueAtTime(0.0001, now)
+    envelope.gain.exponentialRampToValueAtTime(0.32 * gain, now + 0.05)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.34)
+    source.connect(band).connect(envelope).connect(audio.destination)
+    source.start(now)
+    source.stop(now + 0.38)
+  } catch { /* 소리가 안 나도 넘김은 계속된다 */ }
+}
