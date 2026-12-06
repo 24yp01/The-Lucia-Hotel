@@ -4,7 +4,6 @@ import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { PAGES } from '../data/luciaPages.js'
-import { prefersReducedMotion } from '../lib/sound.js'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -223,7 +222,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
   const [spread, setSpread] = useState(0) // 0~10: 지금 펼쳐진 면
   const [curl, setCurl] = useState(() => new Set()) // 지금 휘어지는 종이(조각으로 나눠 그리는 종이)
   const [zoomed, setZoomed] = useState(false)
-  const still = useMemo(() => prefersReducedMotion(), [])
+  const still = false
   useFitScale(root)
 
   // 이 화면에서는 로고 워터마크를 숨기고 스크롤을 잠근다

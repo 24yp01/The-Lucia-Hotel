@@ -3,7 +3,6 @@ import styled, { keyframes } from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import MenuBar from '../components/MenuBar.jsx'
 import EdgeFill from '../components/EdgeFill.jsx'
-import { prefersReducedMotion } from '../lib/sound.js'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -175,7 +174,6 @@ export default function Reservation({ onLobby, onAbout, onCollection }) {
   function submit(event) {
     event.preventDefault()
     if (!valid || phase !== 'form') return
-    if (prefersReducedMotion()) { finish(); return }
     setPhase('fold')
     const at = [[800, 'close'], [1950, 'wax'], [3600, 'fade'], [4800, 'done']]
     timers.current = at.map(([ms, name]) => setTimeout(() => (name === 'done' ? finish() : setPhase(name)), ms))

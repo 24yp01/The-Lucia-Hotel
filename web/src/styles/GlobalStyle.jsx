@@ -12,7 +12,4 @@ export default createGlobalStyle`
   html[data-locked='true'], html[data-locked='true'] body { overflow: hidden; }
   body { margin: 0; font: 15px/1.7 ${font.serif}; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  }
 `
