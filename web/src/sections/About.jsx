@@ -130,7 +130,7 @@ const Chapter = styled.div`
 const Title = styled.div`
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   font-family: ${font.bookk}; font-weight: 700; color: ${ink};
-  img { width: 92px; opacity: .88; margin-bottom: 54px; }
+  img { width: 120px; opacity: .88; }
   p { margin: 0; font-family: ${font.bookk}; font-weight: 400; font-size: 24px; line-height: 40px; color: rgba(19, 19, 19, .75); letter-spacing: -.01em; }
 `
 const End = styled.div`
@@ -151,7 +151,6 @@ function Content({ no, left }) {
   if (no === 1) {
     return <Title>
       <img src="/images/logo-mark.png" alt="" />
-      <p>루시아 호텔의 시작과<br />그 집의 규례를 기록한 책</p>
     </Title>
   }
   if (no < 1 || no > LAST_NO) return null
