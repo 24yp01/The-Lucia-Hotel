@@ -8,7 +8,6 @@ import ArchScene from './sections/ArchScene.jsx'
 import About from './sections/About.jsx'
 import Collection from './sections/Collection.jsx'
 import Reservation from './sections/Reservation.jsx'
-import { prefersReducedMotion } from './lib/sound.js'
 import { color } from './styles/theme.js'
 
 // 벨 화면이 사라질 때 뒤에 깔리는 배경 (벨 배경과 같은 브랜드 컬러)
@@ -29,7 +28,6 @@ export default function App() {
 
   // 벨을 누르면 벨 화면이 부드럽게 사라지고 아치 장면이 시작된다
   function enter() {
-    if (prefersReducedMotion()) { setScene('arch'); return }
     timers.current = [setTimeout(() => setScene('arch'), 600)]
   }
 
