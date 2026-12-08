@@ -11,10 +11,10 @@ const Wrap = styled.div`
   position: absolute; inset: 0; z-index: ${p => p.$z}; pointer-events: none;
   --cx: 50%; --cy: 46%; --rx: 33vh; --ry: 42vh;
 `
-/* 촛불이 닿는 곳은 살짝만 끌어올린다(글자가 날아가지 않도록 약하게) */
+/* 촛불이 닿는 곳은 밝히지 않고 대비만 올린다(종이가 날아가지 않고 글자가 또렷하게) */
 const Lift = styled.div`
   position: absolute; inset: 0;
-  backdrop-filter: brightness(1.5) contrast(1.1) saturate(.9); -webkit-backdrop-filter: brightness(1.5) contrast(1.1) saturate(.9);
+  backdrop-filter: brightness(.92) contrast(1.35) saturate(.9); -webkit-backdrop-filter: brightness(.92) contrast(1.35) saturate(.9);
   -webkit-mask-image: radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy), #000 0%, rgba(0,0,0,.85) 25%, rgba(0,0,0,.5) 50%, rgba(0,0,0,.18) 75%, transparent 100%);
   mask-image: radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy), #000 0%, rgba(0,0,0,.85) 25%, rgba(0,0,0,.5) 50%, rgba(0,0,0,.18) 75%, transparent 100%);
 `
