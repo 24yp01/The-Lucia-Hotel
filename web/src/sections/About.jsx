@@ -67,7 +67,8 @@ const chaptersOf = pages => {
   })
 }
 // 낮: 성경 형식의 『루시아 호텔』(20쪽 = 종이 10장) · 밤: 에세이 소설 『Vigil』(표제면 + 본문 → 종이 장수는 쪽 수에 맞춘다)
-const makeBook = (pages, night) => ({ pages, night, chapters: chaptersOf(pages), lastNo: pages.length + 1, leaves: night ? Math.ceil((pages.length + 1) / 2) : 10 })
+const titlesOf = pages => { const t = {}; pages.forEach(items => items.forEach(item => { if (item.c) t[item.c] = item.t })); return t }
+const makeBook = (pages, night) => ({ pages, night, chapters: chaptersOf(pages), titles: titlesOf(pages), lastNo: pages.length + 1, leaves: night ? Math.ceil((pages.length + 1) / 2) : 10 })
 const DAY_BOOK = makeBook(PAGES, false)
 const NIGHT_BOOK = makeBook(NIGHT_PAGES, true)
 const BookContext = createContext(DAY_BOOK)
@@ -115,7 +116,8 @@ const Sheet = styled.div`
 const Shade = styled.div`position: absolute; inset: 0; pointer-events: none; background: rgb(30, 42, 52); opacity: 0;`
 const Head = styled.div`
   position: absolute; top: 34px; left: ${p => (p.$left ? '62px' : 'auto')}; right: ${p => (p.$left ? 'auto' : '62px')};
-  font-family: ${font.bookk}; font-weight: 700; font-size: 15px; letter-spacing: .12em; color: rgba(19, 19, 19, .6);
+  font-family: ${font.bookk}; font-weight: ${p => (p.$essay ? 400 : 700)}; font-size: 15px; letter-spacing: ${p => (p.$essay ? '.06em' : '.12em')}; color: rgba(19, 19, 19, .6);
+  ${p => p.$essay && 'font-style: italic;'}
 `
 const Foot = styled.div`
   position: absolute; bottom: 30px; left: ${p => (p.$left ? '62px' : 'auto')}; right: ${p => (p.$left ? 'auto' : '62px')};
@@ -123,8 +125,8 @@ const Foot = styled.div`
 `
 const Text = styled.div`
   position: absolute; top: 78px; left: ${p => (p.$left ? '62px' : '50px')}; width: 548px; height: 680px;
-  column-count: 2; column-gap: 26px; column-fill: auto; overflow: hidden;
-  font-family: ${font.bookk}; font-weight: 400; font-size: 26px; line-height: 40px; color: ${ink}; word-break: keep-all; letter-spacing: -.02em;
+  ${p => (p.$novel ? '' : 'column-count: 2; column-gap: 26px; column-fill: auto;')} overflow: hidden;
+  font-family: ${font.bookk}; font-weight: 400; font-size: ${p => (p.$novel ? 23 : 26)}px; line-height: 40px; color: ${ink}; word-break: keep-all; letter-spacing: ${p => (p.$novel ? '-.01em' : '-.02em')};
   p { margin: 0; ${p => (p.$novel ? 'text-indent: 1em;' : '')} }
   p.k { text-indent: 0; }
   sup { font-family: ${font.bookk}; font-weight: 700; font-size: 14px; line-height: 0; vertical-align: 8px; margin-right: 4px; color: rgba(19, 19, 19, .55); }
@@ -134,6 +136,15 @@ const Chapter = styled.div`
   b { display: block; font-family: ${font.bookk}; font-weight: 700; font-size: 28px; line-height: 40px; letter-spacing: .3em; padding-bottom: 2px; border-bottom: 1px solid ${color.brand}; }
   strong { display: block; font-family: ${font.bookk}; font-weight: 700; font-size: 24px; line-height: 40px; margin-top: 4px; }
   i { display: block; font-size: 16px; line-height: 26px; color: rgba(19, 19, 19, .6); margin-bottom: 10px; }
+`
+// 에세이식 장 머리: 작은 번호 · 큰 제목 · 가는 부제 (성경식 '제 N 장' 없이)
+const EssayChapter = styled.div`
+  margin: 44px 0 20px; break-inside: avoid;
+  &:first-child { margin-top: 6px; }
+  em { display: block; font-style: normal; font-family: ${font.bookk}; font-weight: 400; font-size: 17px; line-height: 24px; letter-spacing: .2em; color: rgba(19, 19, 19, .5); }
+  strong { display: block; font-family: ${font.bookk}; font-weight: 700; font-size: 31px; line-height: 44px; margin-top: 4px; letter-spacing: -.02em; }
+  i { display: block; font-size: 16px; line-height: 26px; margin-top: 6px; color: rgba(19, 19, 19, .6); }
+  &::after { content: ''; display: block; width: 36px; margin-top: 18px; border-top: 1px solid rgba(19, 19, 19, .45); }
 `
 // 나이트 표제면의 십자(검)는 #131313 — 그림의 투명도만 따서 단색으로 채운다
 const Mark = styled.div`
@@ -161,7 +172,7 @@ const Arrow = styled.button`
 const chevron = right => <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', margin: 'auto' }} aria-hidden="true"><path d={right ? 'M8 4l7 7-7 7' : 'M14 4l-7 7 7 7'} /></svg>
 
 function Content({ no, left }) {
-  const { pages, chapters, lastNo, night } = useContext(BookContext)
+  const { pages, chapters, titles, lastNo, night } = useContext(BookContext)
   if (no === 1) {
     return <Title>
       {night ? <Mark aria-hidden="true" /> : <img src="/images/logo-mark.png" alt="" />}
@@ -171,10 +182,12 @@ function Content({ no, left }) {
   const items = pages[no - 2]
   const [first, last] = chapters[no - 2]
   return <>
-    <Head $left={left}>{left ? `루시아 호텔 · 제${first}장` : `제${last}장 · 루시아 호텔`}</Head>
+    <Head $left={left} $essay={night}>{night ? (left ? 'Vigil' : titles[last]) : left ? `루시아 호텔 · 제${first}장` : `제${last}장 · 루시아 호텔`}</Head>
     <Text $left={left} $novel={night}>
       {items.map((item, index) => item.c
-        ? <Chapter key={index}><b>제 {item.c} 장</b><strong>{item.t}</strong><i>{item.s}</i></Chapter>
+        ? night
+          ? <EssayChapter key={index}><em>{String(item.c).padStart(2, '0')}</em><strong>{item.t}</strong><i>{item.s}</i></EssayChapter>
+          : <Chapter key={index}><b>제 {item.c} 장</b><strong>{item.t}</strong><i>{item.s}</i></Chapter>
         : <p key={index} className={item.k ? 'k' : undefined}>{item.v ? <sup>{item.v}</sup> : null}{item.x}</p>)}
     </Text>
     {no === lastNo && <End>{night ? 'Vigil — 밤을 새워 지키는 기도' : 'In the name of what was, what is, and what shall be.'}</End>}
