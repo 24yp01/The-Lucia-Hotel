@@ -15,6 +15,12 @@ import { color, font } from '../styles/theme.js'
  */
 const CANVAS = { x: 792.3, y: 233.9, w: 335.5, h: 511.4 } // 배경 이미지 안 캔버스 영역
 const LIGHT = { x: 50, y: 45.3 } // 조명 기본 중심(%) = 캔버스 중심
+// 다크 모드: 액자 3점의 캔버스 자리(1920×1080 기준). 영상이 왼쪽부터 차례로 한 편씩 재생된다
+const NIGHT_FRAMES = [
+  { x: 284.3, y: 279.5, w: 259.9, h: 395.5 },
+  { x: 826.3, y: 280.9, w: 266, h: 393.5 },
+  { x: 1375.2, y: 281.5, w: 264, h: 392.8 },
+]
 
 const Root = styled.main`
   position: fixed; inset: 0; z-index: 5; overflow: hidden; background: ${color.brand};
@@ -44,8 +50,13 @@ const Glow = styled.div`
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light;
   background: radial-gradient(ellipse 24% 40% at var(--lx) var(--ly), rgba(228, 237, 244, .9), transparent 70%);
 `
+const NightReel = styled.video`
+  position: absolute; left: ${p => p.$f.x}px; top: ${p => p.$f.y}px; width: ${p => p.$f.w}px; height: ${p => p.$f.h}px;
+  object-fit: cover; background: #23262d; opacity: ${p => (p.$on ? 1 : .55)}; transition: opacity 1.2s ease;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, .55);
+`
 const Sound = styled.button`
-  position: absolute; right: 36px; bottom: 30px; width: 46px; height: 46px; padding: 0; border: 1px solid rgba(245, 245, 243, .6); border-radius: 50%;
+  position: absolute; z-index: 20; right: 36px; bottom: 30px; width: 46px; height: 46px; padding: 0; border: 1px solid rgba(245, 245, 243, .6); border-radius: 50%;
   background: rgba(143, 169, 186, .35); color: ${color.white}; display: flex; align-items: center; justify-content: center; cursor: pointer;
   transition: background .2s; &:hover { background: rgba(143, 169, 186, .55); }
 `
@@ -59,7 +70,13 @@ export default function Collection({ onLobby, onAbout, onReservation }) {
   const video = useRef(null)
   const [ready, setReady] = useState(false)
   const [sound, setSound] = useState(false)
-  const toggle = () => { const el = video.current; el.muted = sound; setSound(!sound) }
+  const reels = useRef([])
+  const [cur, setCur] = useState(0)
+  const soundRef = useRef(false)
+  const tried = useRef(false)
+  const night = theme === 'dark'
+  const activeEl = () => (night ? reels.current[cur] : video.current)
+  const toggle = () => { const el = activeEl(); if (!el) return; el.muted = sound; soundRef.current = !sound; setSound(!sound) }
   useFitScale(root)
 
   // 이 화면에서는 로고 워터마크를 숨기고, 스크롤은 잠근다
@@ -70,6 +87,24 @@ export default function Collection({ onLobby, onAbout, onReservation }) {
     scrollTo(0, 0)
     return () => html.style.removeProperty('--wm')
   }, [])
+
+  // 다크: 액자 3점의 영상이 순서대로 한 편씩 자동 재생된다(끝나면 다음 액자, 마지막 뒤에는 처음으로)
+  useEffect(() => {
+    if (!night) return
+    reels.current.forEach((v, i) => { if (v && i !== cur) { v.pause(); v.muted = true } })
+    const el = reels.current[cur]
+    if (!el) return
+    el.currentTime = 0
+    if (tried.current) { el.muted = !soundRef.current; el.play().catch(() => {}); return }
+    tried.current = true
+    el.muted = false
+    el.play().then(() => { soundRef.current = true; setSound(true) }).catch(() => {
+      el.muted = true; soundRef.current = false; setSound(false)
+      el.play().catch(() => {})
+      const unlock = () => { const now = reels.current[cur]; if (now) { now.muted = false; soundRef.current = true; setSound(true); now.play().catch(() => {}) } }
+      window.addEventListener('pointerdown', unlock, { once: true })
+    })
+  }, [night, cur])
 
   // 입장하면 릴스가 바로 자동 재생된다(소리 없음·반복)
   useEffect(() => {
@@ -106,17 +141,21 @@ export default function Collection({ onLobby, onAbout, onReservation }) {
   }, [])
 
   return <Root ref={root} id="collection" aria-label="컬렉션">
-    <EdgeFill src="/images/collection-bg.webp" />
+    <EdgeFill src={themed('collection-bg.webp', theme)} />
     <Stage>
-      <Wall src="/images/collection-bg.webp" alt="" draggable="false" />
-      <Reel ref={video} $ready={ready} loop autoPlay playsInline preload="auto"
-        onCanPlay={() => setReady(true)} aria-label="전시 중인 릴스">
-        <source src="/video/reel.mp4" type="video/mp4" />
-      </Reel>
+      <Wall src={themed('collection-bg.webp', theme)} alt="" draggable="false" />
+      {night
+        ? NIGHT_FRAMES.map((f, i) => <NightReel key={i} ref={el => { reels.current[i] = el }} $f={f} $on={i === cur} playsInline preload="auto"
+            poster={`/images/night-poster-${i + 1}.webp`} onEnded={() => { if (i === cur) setCur((i + 1) % NIGHT_FRAMES.length) }}
+            aria-label={`전시 중인 릴스 ${i + 1}`}><source src={`/video/night-${i + 1}.mp4`} type="video/mp4" /></NightReel>)
+        : <Reel ref={video} $ready={ready} loop autoPlay playsInline preload="auto"
+            onCanPlay={() => setReady(true)} aria-label="전시 중인 릴스">
+            <source src="/video/reel.mp4" type="video/mp4" />
+          </Reel>}
     </Stage>
-    <Dim /><Dark /><Glow />
+    {!night && <><Dim /><Dark /><Glow /></>}
     <Sound type="button" onClick={toggle} aria-label={sound ? '소리 끄기' : '소리 켜기'} aria-pressed={sound}>{speaker(sound)}</Sound>
-    {theme === 'dark' && <Night />}
+    {night && <Night />}
     <ThemeToggle />
     <MenuBar current="collection" onLobby={onLobby} onAbout={onAbout} onReservation={onReservation} />
   </Root>

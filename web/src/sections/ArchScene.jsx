@@ -47,6 +47,14 @@ const Hint = styled.div`
   font-family: ${font.bookk}; font-weight: 700; font-size: 13px; letter-spacing: 3px; text-shadow: 0 1px 8px rgba(40, 62, 82, .55);
   svg { filter: drop-shadow(0 1px 6px rgba(40, 62, 82, .55)); animation: ${bob} 2.2s ease-in-out infinite; }
 `
+/* 건너뛰기: 소리 버튼과 같은 모양으로 오른쪽 아래에 떠 있고, 누르면 스크롤 끝(시작 화면)으로 바로 간다 */
+const Skip = styled.button`
+  position: absolute; right: 36px; bottom: 30px; z-index: 7; height: 46px; padding: 0 18px 0 20px; border: 1px solid rgba(245, 245, 243, .75); border-radius: 23px;
+  background: rgba(106, 134, 152, .5); color: ${color.white}; display: flex; align-items: center; gap: 6px; cursor: pointer;
+  font-family: ${font.bookk}; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-shadow: 0 1px 6px rgba(40, 62, 82, .5);
+  opacity: ${p => (p.$on ? 1 : 0)}; pointer-events: ${p => (p.$on ? 'auto' : 'none')}; transition: opacity .6s ease, background .2s;
+  &:hover { background: rgba(106, 134, 152, .72); }
+`
 let hinted = false // 한 번 보여 준 뒤에는 로비로 돌아와도 다시 보이지 않는다
 
 const Track = styled.section`position: relative; z-index: 2; height: ${100 + SCROLL_VH}vh;`
@@ -104,6 +112,7 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
   const start = useRef(null)
   const lift2 = useRef(null)
   const [hint, setHint] = useState(false)
+  const [skip, setSkip] = useState(false)
   useCoverScale(viewport)
   useFitScale(start)
 
@@ -126,6 +135,15 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { clearTimeout(show); clearTimeout(off); window.removeEventListener('scroll', onScroll) }
   }, [])
+
+  // 건너뛰기 버튼: 커튼이 다 내려오면 나타나고, 끝 화면 근처에 도착하면 사라진다
+  useEffect(() => {
+    const maxScroll = () => document.documentElement.scrollHeight - innerHeight
+    const check = () => setSkip(scrollY < maxScroll() * 0.95)
+    const show = setTimeout(() => { check(); window.addEventListener('scroll', check, { passive: true }) }, (CURTAIN.to * UNIT + 0.3) * 1000)
+    return () => { clearTimeout(show); window.removeEventListener('scroll', check) }
+  }, [])
+  const skipToEnd = () => { setSkip(false); scrollTo({ top: document.documentElement.scrollHeight, behavior: 'auto' }) }
 
   // 스크롤 위치 → 영상 재생 위치 / 화면 배치 (살짝 부드럽게 따라간다)
   useEffect(() => {
@@ -223,6 +241,10 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
         </Layer>
         </Lift>
       </Stage>
+      <Skip type="button" $on={skip} onClick={skipToEnd} aria-label="건너뛰고 시작 화면으로" tabIndex={skip ? 0 : -1}>
+        SKIP
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l6 6-6 6" /><path d="M13 6l6 6-6 6" /></svg>
+      </Skip>
       <Hint $on={hint} aria-hidden="true">
         <span>SCROLL</span>
         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l6 6 6-6" /></svg>
