@@ -9,7 +9,7 @@ import styled, { keyframes } from 'styled-components'
 const flicker = keyframes`0%, 100% { opacity: 1; } 35% { opacity: .93; } 60% { opacity: .98; } 80% { opacity: .95; }`
 const Wrap = styled.div`
   position: absolute; inset: 0; z-index: ${p => p.$z}; pointer-events: none;
-  --cx: 50%; --cy: 46%; --rx: 50vh; --ry: 64vh;
+  --cx: 50%; --cy: 46%; --rx: 33vh; --ry: 42vh;
 `
 /* 촛불이 닿는 곳은 살짝만 끌어올린다(글자가 날아가지 않도록 약하게) */
 const Lift = styled.div`
