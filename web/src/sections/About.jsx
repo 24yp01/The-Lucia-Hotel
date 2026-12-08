@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import useFitScale from '../hooks/useFitScale.js'
 import { flipSound, preloadFlipSound } from '../lib/sound.js'
@@ -8,6 +8,7 @@ import ThemeToggle from '../components/ThemeToggle.jsx'
 import { themed, useTheme } from '../lib/theme.js'
 import EdgeFill from '../components/EdgeFill.jsx'
 import { PAGES } from '../data/luciaPages.js'
+import { NIGHT_PAGES } from '../data/luciaNovel.js'
 import { color, font } from '../styles/theme.js'
 
 /**
@@ -23,7 +24,6 @@ const BOARD_NEAR = [[712, 362], [1848, 362], [1960, 1005], [602, 1005]]
 
 // 책(펼침면) 한 장의 크기: 한 쪽 660×840
 const SW = 1320, SH = 840
-const LEAVES = 10 // 20쪽 = 종이 10장
 const LIFT = 0.5 // 넘어가는 종이가 판에서 떠오를 때 화면에서 위로 올라가는 정도
 const AUTO_MS = 2000
 const STRIPS = 22 // 넘어가는 종이를 세로로 잘게 나눈 조각 수(휘어지는 정도를 만든다)
@@ -58,15 +58,19 @@ const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 // 쪽 머리말에 쓸 장 번호(쪽의 처음·마지막 장)
-const CHAPTERS = (() => {
+const chaptersOf = pages => {
   let now = 1
-  return PAGES.map(items => {
+  return pages.map(items => {
     const first = items[0].c || now
     items.forEach(item => { if (item.c) now = item.c })
     return [first, now]
   })
-})()
-const LAST_NO = PAGES.length + 1 // 마지막 쪽(1쪽은 표제면)
+}
+// 낮: 성경 형식의 『루시아 호텔』(20쪽 = 종이 10장) · 밤: 에세이 소설 『Vigil』(표제면 + 본문 → 종이 장수는 쪽 수에 맞춘다)
+const makeBook = (pages, night) => ({ pages, night, chapters: chaptersOf(pages), lastNo: pages.length + 1, leaves: night ? Math.ceil((pages.length + 1) / 2) : 10 })
+const DAY_BOOK = makeBook(PAGES, false)
+const NIGHT_BOOK = makeBook(NIGHT_PAGES, true)
+const BookContext = createContext(DAY_BOOK)
 
 const paper = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .28  0 0 0 0 .3  0 0 0 0 .32  0 0 0 .075 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`
 const ink = 'rgba(19, 19, 19, .86)'
@@ -121,7 +125,8 @@ const Text = styled.div`
   position: absolute; top: 78px; left: ${p => (p.$left ? '62px' : '50px')}; width: 548px; height: 680px;
   column-count: 2; column-gap: 26px; column-fill: auto; overflow: hidden;
   font-family: ${font.bookk}; font-weight: 400; font-size: 26px; line-height: 40px; color: ${ink}; word-break: keep-all; letter-spacing: -.02em;
-  p { margin: 0; }
+  p { margin: 0; ${p => (p.$novel ? 'text-indent: 1em;' : '')} }
+  p.k { text-indent: 0; }
   sup { font-family: ${font.bookk}; font-weight: 700; font-size: 14px; line-height: 0; vertical-align: 8px; margin-right: 4px; color: rgba(19, 19, 19, .55); }
 `
 const Chapter = styled.div`
@@ -129,6 +134,11 @@ const Chapter = styled.div`
   b { display: block; font-family: ${font.bookk}; font-weight: 700; font-size: 28px; line-height: 40px; letter-spacing: .3em; padding-bottom: 2px; border-bottom: 1px solid ${color.brand}; }
   strong { display: block; font-family: ${font.bookk}; font-weight: 700; font-size: 24px; line-height: 40px; margin-top: 4px; }
   i { display: block; font-size: 16px; line-height: 26px; color: rgba(19, 19, 19, .6); margin-bottom: 10px; }
+`
+// 나이트 표제면의 십자(검)는 #131313 — 그림의 투명도만 따서 단색으로 채운다
+const Mark = styled.div`
+  width: 120px; aspect-ratio: 90 / 332; background: #131313; opacity: .92;
+  -webkit-mask: url(/images/logo-mark.png) center / contain no-repeat; mask: url(/images/logo-mark.png) center / contain no-repeat;
 `
 const Title = styled.div`
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -151,22 +161,23 @@ const Arrow = styled.button`
 const chevron = right => <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', margin: 'auto' }} aria-hidden="true"><path d={right ? 'M8 4l7 7-7 7' : 'M14 4l-7 7 7 7'} /></svg>
 
 function Content({ no, left }) {
+  const { pages, chapters, lastNo, night } = useContext(BookContext)
   if (no === 1) {
     return <Title>
-      <img src="/images/logo-mark.png" alt="" />
+      {night ? <Mark aria-hidden="true" /> : <img src="/images/logo-mark.png" alt="" />}
     </Title>
   }
-  if (no < 1 || no > LAST_NO) return null
-  const items = PAGES[no - 2]
-  const [first, last] = CHAPTERS[no - 2]
+  if (no < 1 || no > lastNo) return null
+  const items = pages[no - 2]
+  const [first, last] = chapters[no - 2]
   return <>
     <Head $left={left}>{left ? `루시아 호텔 · 제${first}장` : `제${last}장 · 루시아 호텔`}</Head>
-    <Text $left={left}>
+    <Text $left={left} $novel={night}>
       {items.map((item, index) => item.c
         ? <Chapter key={index}><b>제 {item.c} 장</b><strong>{item.t}</strong><i>{item.s}</i></Chapter>
-        : <p key={index}><sup>{item.v}</sup>{item.x}</p>)}
+        : <p key={index} className={item.k ? 'k' : undefined}>{item.v ? <sup>{item.v}</sup> : null}{item.x}</p>)}
     </Text>
-    {no === LAST_NO && <End>In the name of what was, what is, and what shall be.</End>}
+    {no === lastNo && <End>{night ? 'Vigil — 밤을 새워 지키는 기도' : 'In the name of what was, what is, and what shall be.'}</End>}
     <Foot $left={left}>{no}</Foot>
   </>
 }
@@ -189,9 +200,9 @@ const Leaf = React.memo(function Leaf({ index, curl, register }) {
 
 const rad = Math.PI / 180
 // 종이의 각도(0=오른쪽에 펼쳐짐, 180=왼쪽에 펼쳐짐)에 맞춰 조각들을 꺾고 음영을 입힌다
-function paintLeaf(el, index, theta) {
+function paintLeaf(el, index, theta, leaves) {
   if (!el) return
-  el.style.transform = `translateZ(${(theta > 90 ? index : LEAVES - index) * 0.3}px) rotateY(${-theta}deg)`
+  el.style.transform = `translateZ(${(theta > 90 ? index : leaves - index) * 0.3}px) rotateY(${-theta}deg)`
   const strips = el.querySelectorAll('[data-s]')
   const n = strips.length
   const bend = BEND * Math.sin(theta * rad)
@@ -208,7 +219,14 @@ function paintLeaf(el, index, theta) {
   })
 }
 
-export default function About({ onLobby, onCollection, onReservation }) {
+export default function About(props) {
+  const theme = useTheme()
+  const book = theme === 'dark' ? NIGHT_BOOK : DAY_BOOK
+  // 낮/밤을 바꾸면 다른 책이 처음부터 펼쳐지도록 통째로 새로 그린다
+  return <BookContext.Provider value={book}><AboutScene key={theme} leaves={book.leaves} {...props} /></BookContext.Provider>
+}
+
+function AboutScene({ leaves, onLobby, onCollection, onReservation }) {
   const theme = useTheme()
   const root = useRef(null)
   const book = useRef(null)
@@ -219,7 +237,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
   const progress = useRef(0)
   const frame = useRef(0)
   const leafEls = useRef([])
-  const angles = useRef(Array(LEAVES).fill(0)) // 종이마다 지금 각도
+  const angles = useRef(Array(leaves).fill(0)) // 종이마다 지금 각도
   const motions = useRef([]) // 진행 중인 넘김 {leaf, from, to, start, delay, dur}
   const drag = useRef(null)
   const loop = useRef(0)
@@ -275,9 +293,9 @@ export default function About({ onLobby, onCollection, onReservation }) {
   useEffect(() => () => { cancelAnimationFrame(frame.current); cancelAnimationFrame(loop.current) }, [])
 
   const register = useCallback((i, el) => { leafEls.current[i] = el }, [])
-  const paint = leaf => paintLeaf(leafEls.current[leaf], leaf, angles.current[leaf])
+  const paint = leaf => paintLeaf(leafEls.current[leaf], leaf, angles.current[leaf], leaves)
   // 조각 구조가 바뀌면(휘어지는 종이가 바뀌면) 다시 그린다
-  useLayoutEffect(() => { for (let i = 0; i < LEAVES; i++) paint(i) })
+  useLayoutEffect(() => { for (let i = 0; i < leaves; i++) paint(i) })
 
   const needCurl = (leaf, on) => setCurl(set => {
     if (set.has(leaf) === on) return set
@@ -316,7 +334,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
   const flip = useCallback(dir => {
     const now = spreadRef.current
     const leaf = dir > 0 ? now : now - 1
-    if (leaf < 0 || leaf >= LEAVES) return
+    if (leaf < 0 || leaf >= leaves) return
     turnLeaf(leaf, dir > 0 ? 180 : 0)
     flipSound()
     move(now + dir)
@@ -330,7 +348,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
   // 가만히 두면 2초마다 한 장씩 넘어가고, 끝에 닿으면 처음으로 되감는다
   useEffect(() => {
     if (zoomed || still) return undefined
-    const id = setInterval(() => { if (spreadRef.current >= LEAVES) rewind(); else flip(1) }, AUTO_MS)
+    const id = setInterval(() => { if (spreadRef.current >= leaves) rewind(); else flip(1) }, AUTO_MS)
     return () => clearInterval(id)
   }, [zoomed, still, flip, rewind])
 
@@ -356,7 +374,7 @@ export default function About({ onLobby, onCollection, onReservation }) {
     const side = u >= 0.5 ? 1 : -1
     const now = spreadRef.current
     const leaf = side > 0 ? now : now - 1
-    drag.current = { x: event.clientX, u0: u, side, leaf: leaf >= 0 && leaf < LEAVES ? leaf : -1, active: false, last: u, lastT: performance.now(), v: 0 }
+    drag.current = { x: event.clientX, u0: u, side, leaf: leaf >= 0 && leaf < leaves ? leaf : -1, active: false, last: u, lastT: performance.now(), v: 0 }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
   const onMove = event => {
@@ -406,13 +424,13 @@ export default function About({ onLobby, onCollection, onReservation }) {
       <BookBox ref={book} $zoomed={zoomed} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={event => event.stopPropagation()} onDragStart={event => event.preventDefault()}>
         <Cover />
         <Stack $left $n={spread} />
-        <Stack $n={LEAVES - spread} />
+        <Stack $n={leaves - spread} />
         <Half $left><Sheet $back /></Half>
         <Half><Sheet /></Half>
-        {Array.from({ length: LEAVES }, (_, i) => <Leaf key={i} index={i} curl={curl.has(i)} register={register} />)}
+        {Array.from({ length: leaves }, (_, i) => <Leaf key={i} index={i} curl={curl.has(i)} register={register} />)}
       </BookBox>
       <Arrow type="button" style={{ left: 96 }} $on={zoomed} disabled={spread <= 0} aria-label="이전 쪽" onClick={event => { event.stopPropagation(); flip(-1) }}>{chevron(false)}</Arrow>
-      <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= LEAVES} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
+      <Arrow type="button" style={{ right: 96 }} $on={zoomed} disabled={spread >= leaves} aria-label="다음 쪽" onClick={event => { event.stopPropagation(); flip(1) }}>{chevron(true)}</Arrow>
     </Stage>
     {theme === 'dark' && <Night />}
     <ThemeToggle />
