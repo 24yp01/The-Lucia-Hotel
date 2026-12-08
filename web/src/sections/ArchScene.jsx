@@ -30,7 +30,7 @@ const LIFT_ARCH = { from: 0.593, to: 0.68 }
 const POSE = { from: 0.7, to: 0.98 }
 
 // 시작 화면(770:10) → 끝 화면(819:4) 배치 (1920×1080 기준)
-const LOGO = { w: 1637, h: 767, from: { x: 216, y: 374, s: 708 / 1637 }, to: { x: 142, y: 157, s: 1 } }
+const LOGO = { w: 1599, h: 854, from: { x: 216, y: 353, s: 701 / 1599 }, to: { x: 161, y: 127, s: 1 } }
 // 포즈 영상(720×990으로 잘라낸 것) 안에서 조각상의 중심과 높이
 const POSE_SRC = { w: 720, h: 990, first: { cx: 361, cy: 491.5, h: 929 }, last: { cx: 388, cy: 534.5, h: 865 } }
 const POSE_TO = { start: { cx: 1458, cy: 540, h: 755 }, end: { cx: 960, cy: 694.5, h: 843 } }
@@ -81,7 +81,7 @@ const Nav = styled.nav`
   position: absolute; inset: 0; pointer-events: none;
   button {
     position: absolute; top: 50px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; white-space: nowrap;
-    font-family: ${font.bookk}; font-weight: 700; font-size: 20px; line-height: normal; letter-spacing: -0.6px; color: ${color.black};
+    font-family: ${font.bookk}; font-weight: 700; font-size: 20px; line-height: normal; letter-spacing: -0.6px; color: ${color.brand};
   }
 `
 const Wordmark = styled.img`position: absolute; left: 0; top: 0; width: ${LOGO.w}px; height: ${LOGO.h}px; transform-origin: 0 0; user-select: none;`
@@ -216,7 +216,7 @@ export default function ArchScene({ onLobby, onAbout, onCollection, onReservatio
             <button type="button" style={{ left: 1011 }} onClick={onCollection}>컬렉션</button>
             <button type="button" style={{ left: 1188 }} onClick={onReservation}>예약</button>
           </Nav>
-          <Wordmark ref={logo} src="/images/wordmark.svg" alt="루시아 호텔" draggable="false" />
+          <Wordmark ref={logo} src="/images/wordmark.webp" alt="루시아 호텔" draggable="false" />
           <Pose ref={pose} muted playsInline preload="auto" aria-hidden="true">
             <source src="/video/pose.webm" type="video/webm" />
           </Pose>
